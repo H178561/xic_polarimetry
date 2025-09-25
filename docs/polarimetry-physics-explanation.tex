@@ -1,0 +1,76 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath, amssymb, graphicx, hyperref}
+\usepackage{physics}
+\usepackage{bm}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+
+\title{Physikalische und rechnerische Grundlagen der Polarimetrie-Analyse von $\Lambda_c^+ \to p K^- \pi^+$}
+\author{Erklärung zum Python-Skript und Plot-Generierung}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Einleitung}
+Die Analyse der Polarimetrie im Zerfall $\Lambda_c^+ \to p K^- \pi^+$ basiert auf der amplitudenbasierten Beschreibung der Zerfallskette und der Berechnung des Polarimeter-Vektorfeldes. Das Python-Skript implementiert die mathematische Modellierung, numerische Auswertung und die grafische Darstellung der physikalischen Größen.
+
+\section{Amplitudenmodell}
+Der Gesamtamplitude $\mathcal{A}$ des Zerfallsprozesses wird als kohärente Summe von Teilamplituden für verschiedene Zwischenresonanzen und Drehimpuls-Kopplungen dargestellt:
+\begin{equation}
+    \mathcal{A}(\vec{x}) = \sum_{r} c_r \cdot \mathcal{A}_r(\vec{x})
+\end{equation}
+Hierbei bezeichnet $r$ die Resonanzen, $c_r$ sind komplexe Produktionskopplungen und $\vec{x}$ die Phasenraumvariablen (z.B. Invariantenmassen, Winkel).
+
+Jede Teilamplitude $\mathcal{A}_r$ setzt sich zusammen aus:
+\begin{itemize}
+    \item Resonanz-Linienform (z.B. Breit-Wigner, Flatté)
+    \item Spin- und Drehimpuls-Kopplungen
+    \item Kinematischen Variablen
+\end{itemize}
+Die Modellparameter und Resonanzdefinitionen werden aus YAML/JSON-Dateien geladen und im Python-Skript verarbeitet.
+
+\section{Intensität und Polarimeter-Vektor}
+Die Intensität (Wahrscheinlichkeit) an einem Punkt im Phasenraum ergibt sich zu:
+\begin{equation}
+    I(\vec{x}) = |\mathcal{A}(\vec{x})|^2
+\end{equation}
+
+Der Polarimeter-Vektor $\vec{\alpha}$ beschreibt die Spin-Orientierung des Endzustands und wird aus der Dichtematrix $\rho$ berechnet:
+\begin{equation}
+    \vec{\alpha}(\vec{x}) = \frac{\mathrm{Tr}[\rho(\vec{x}) \vec{\sigma}]}{\mathrm{Tr}[\rho(\vec{x})]}
+\end{equation}
+mit den Pauli-Matrizen $\vec{\sigma}$. Die Dichtematrix ergibt sich aus der Amplitude und deren komplexen Konjugierten.
+
+\section{Numerische Auswertung}
+Das Skript generiert ein Phasenraum-Gitter (Dalitz-Plot) und berechnet für jeden Punkt die Intensität und den Polarimeter-Vektor. Die numerische Auswertung erfolgt mit JAX und NumPy, wobei die symbolischen Ausdrücke mit SymPy erzeugt und dann für die schnelle Auswertung lambdifiziert werden.
+
+\section{Plot-Generierung}
+Die grafische Darstellung erfolgt in mehreren Schritten:
+\begin{itemize}
+    \item \textbf{Vektorfeld:} Das Polarimeter-Vektorfeld $(\alpha_x, \alpha_z)$ wird als Pfeildiagramm (quiver) über dem Dalitz-Plot dargestellt.
+    \item \textbf{Intensitäts- und Betragsplots:} Die Intensität $I$ und der Betrag $|\vec{\alpha}|$ werden als Farbflächen (pcolormesh) visualisiert.
+    \item \textbf{Dominante Resonanzregionen:} Über die Funktion $\texttt{create\_dominant\_region\_contours}$ werden Bereiche markiert, in denen einzelne Resonanzen dominieren (Schwellenwert z.B. $70\%$). Diese werden als Konturen überlagert.
+    \item \textbf{Inset-Overlays:} Zur Orientierung werden SVG-Grafiken als Inset über die Plots gelegt.
+\end{itemize}
+
+Die Achsen des Dalitz-Plots sind die invarianten Massen $m^2(K^-\pi^+)$ und $m^2(pK^-)$.
+
+\section{Physikalische Interpretation}
+Die Analyse erlaubt die Untersuchung der Spin-Korrelationen und der Dynamik der Zwischenresonanzen im Zerfall. Die Polarimetrie liefert Zugang zu CP-Verletzung, Produktionsmechanismen und Resonanzstrukturen.
+
+\section{Zusammenfassung der Rechenschritte}
+\begin{enumerate}
+    \item Laden der Modell- und Teilchendefinitionen
+    \item Konstruktion des Amplitudenmodells und Setzen der Parameter
+    \item Symbolische Entwicklung der Intensitäts- und Polarimeter-Ausdrücke
+    \item Lambdifizierung für numerische Auswertung
+    \item Generierung des Phasenraum-Gitters
+    \item Auswertung von Intensität und Polarimeter-Vektor
+    \item Plotten der Vektorfelder und dominanten Regionen
+\end{enumerate}
+
+\section{Referenzen}
+Siehe das zugehörige Paper (JHEP07(2023)228) und die Code-Dokumentation für weitere Details.
+
+\end{document}

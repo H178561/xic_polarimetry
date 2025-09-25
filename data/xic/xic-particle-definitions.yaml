@@ -1,0 +1,178 @@
+# Inititial and final states
+Lambda_c+:
+  latex: \Xi_c^+
+  jp: 1/2^+
+  mass: 2467.9400
+  width: 3.25e-9
+
+p:
+  latex: p
+  jp: 1/2^+
+  #mass: 938.272046
+  mass: 938.27208
+  width: 0.0
+
+pi+:
+  latex: \pi^+
+  jp: 0^-
+  #mass: 139.57018
+  mass: 139.57061
+  width: 2.5284e-14
+
+K-:
+  latex: K^-
+  jp: 0^-
+  #mass: 493.677
+  mass: 493.67700
+  width: 5.317e-14
+
+
+
+# Resonances
+L(1405):
+  latex: \Lambda(1405)
+  jp: 1/2^-
+  mass: 1405.1
+  width: 50.5
+  lineshape: Flatte1405
+
+L(1520):
+  latex: \Lambda(1520)
+  jp: 3/2^-
+  mass: 1518.467
+  width: 15.195
+  lineshape: BreitWignerMinL
+
+L(1600):
+  latex: \Lambda(1600)
+  jp: 1/2^+
+  mass: 1600
+  width: 200
+  lineshape: BreitWignerMinL
+
+L(1670):
+  latex: \Lambda(1670)
+  jp: 1/2^-
+  mass: 1674.4
+  # width is not used in the model, rather hard-coded values for couplings
+  width: 27.2
+  lineshape: L1670Flatte
+
+L(1690):
+  latex: \Lambda(1690)
+  jp: 3/2^-
+  mass: 1690
+  width: 70
+  lineshape: BreitWignerMinL
+
+L(1710):
+  latex: \Lambda(1710)
+  jp: 1/2^+
+  mass: 1713
+  width: 180
+  lineshape: BreitWignerMinL
+
+L(1800):
+  latex: \Lambda(1800)
+  jp: 1/2^-
+  mass: 1800
+  width: 200
+  lineshape: BreitWignerMinL
+
+L(1810):
+  latex: \Lambda(1810)
+  jp: 1/2^+
+  mass: 1790
+  width: 110
+  lineshape: BreitWignerMinL
+
+L(1820):
+  latex: \Lambda(1820)
+  jp: 5/2^+
+  mass: 1820
+  width: 80
+  lineshape: BreitWignerMinL
+
+L(1830):
+  latex: \Lambda(1830)
+  jp: 5/2^-
+  mass: 1825
+  width: 90
+  lineshape: BreitWignerMinL
+
+L(1890):
+  latex: \Lambda(1890)
+  jp: 3/2^+
+  mass: 1890
+  width: 120
+  lineshape: BreitWignerMinL
+
+L(2000):
+  latex: \Lambda(2000)
+  jp: 1/2^-
+  mass: 1988.19
+  width: 179.26
+  lineshape: BreitWignerMinL
+
+D(1232):
+  latex: \Delta(1232)
+  jp: 3/2^+
+  mass: 1232
+  width: 117
+  lineshape: BreitWignerMinL
+
+D(1600):
+  latex: \Delta(1600)
+  jp: 3/2^+
+  mass: 1570
+  width: 250
+  lineshape: BreitWignerMinL
+
+D(1620):
+  latex: \Delta(1620)
+  jp: 1/2^-
+  mass: 1610
+  width: 130
+  lineshape: BreitWignerMinL
+
+D(1700):
+  latex: \Delta(1700)
+  jp: 3/2^-
+  mass: 1665
+  width: 250
+  lineshape: BreitWignerMinL
+
+K(700):
+  latex: K0(700)
+  jp: 0^+
+  mass: 845
+  width: 468
+  lineshape: BuggBreitWignerMinL
+
+K(892):
+  latex: K(892)
+  jp: 1^-
+  mass: 895.5
+  width: 47.3
+  lineshape: BreitWignerMinL
+
+K2(1430):
+  latex: K(1430)
+  jp: 2^+
+  mass: 1432.4
+  width: 109
+  lineshape: BreitWignerMinL
+
+K(1430):
+  latex: K0(1430)
+  jp: 0^+
+  mass: 1425
+  width: 270
+  lineshape: BuggBreitWignerMinL
+
+# https://github.com/ComPWA/polarimetry/blob/34f5330/julia/notebooks/model0.jl#L43-L47
+Sigma-:
+  latex: \Sigma^-
+  jp: 1/2^+
+  mass: 1189.37
+  width: 4.45e-12
