@@ -118,3 +118,4 @@ pixi run pdfnb
     ```shell
     pixi run doc
     ```
+# xic_polarimetry
