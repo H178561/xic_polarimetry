@@ -14,9 +14,13 @@ LDFLAGS = -L$(EVTGEN_LIB) -lEvtGen -lEvtGenExternal -lHepMC3 -Wl,-rpath,$(EVTGEN
           -lCore -lImt -lRIO -lNet -lHist -lGraf -lGraf3d -lGpad -lROOTVecOps -lTree -lTreePlayer -lRint -lPostscript -lMatrix -lPhysics -lMathCore -lThread -lROOTNTuple -lMultiProc -lROOTDataFrame -lROOTNTupleUtil \
           -pthread -lm -ldl -rdynamic
 
+xic_pol_old: xic_pol_old.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 xic_pol: xic_pol.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
 .PHONY: clean
 clean:
 	rm -f xic_pol mainXic2pKpi
+	rm -f xic_pol_old

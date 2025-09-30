@@ -1,0 +1,359 @@
+#include "EvtGenModels/EvtThreeBodyDecays.hh"
+#include "ThreeBodyAmplitudeModel.hh"
+
+#include <nlohmann/json.hpp>
+#include <iostream>
+#include <fstream>
+#include <unistd.h> // Für getcwd
+#include <cmath>
+#include "TFile.h"
+#include "TH1D.h"
+#include "TH2D.h"
+#include "TCanvas.h"
+#include "TArrow.h"
+
+// Berechnet die drei Mandelstam-Invarianten aus zwei gegebenen und den Massen (analog zu Julia)
+// Falls eine der drei Invarianten < 0 ist, wird sie aus den anderen beiden und sum(ms^2) berechnet
+// ms = {m1, m2, m3, m0}
+// Rückgabe: std::tuple<s12, s23, s13>
+inline MandelstamTuple invariants(
+    double m1, double m2, double m3, double m0,
+    double s12 = -1.0, double s23 = -1.0, double s13 = -1.0)
+{
+    double sumsq = m1 * m1 + m2 * m2 + m3 * m3 + m0 * m0;
+    int n_missing = (s12 < 0) + (s23 < 0) + (s13 < 0);
+    if (n_missing != 1)
+    {
+        throw std::invalid_argument("Exactly two invariants must be given (the third < 0)");
+    }
+    if (s13 < 0)
+    {
+        return MandelstamTuple{s12, s23, sumsq - s12 - s23};
+    }
+    else if (s12 < 0)
+    {
+        return MandelstamTuple{sumsq - s23 - s13, s23, s13};
+    }
+    else
+    {
+        return MandelstamTuple{s12, sumsq - s13 - s12, s13};
+    }
+}
+
+// Prüft, ob ein Satz Mandelstam-Variablen physikalisch ist (analog zu Julia/phase_space.jl)
+inline bool isPhysical(double s12, double s23, double s13, double m1, double m2, double m3, double m0)
+{
+    // Kibble-Funktion
+    auto lambda = [](double x, double y, double z)
+    {
+        return x * x + y * y + z * z - 2 * x * y - 2 * x * z - 2 * y * z;
+    };
+    double M2 = m0 * m0;
+    double l1 = lambda(M2, m1 * m1, s12);
+    double l2 = lambda(M2, m2 * m2, s23);
+    double l3 = lambda(M2, m3 * m3, s13);
+    double kibble = lambda(l1, l2, l3);
+    // Kinematische Grenzen
+    double s12_min = pow(m1 + m2, 2);
+    double s12_max = pow(m0 - m3, 2);
+    double s23_min = pow(m2 + m3, 2);
+    double s23_max = pow(m0 - m1, 2);
+    double s13_min = pow(m1 + m3, 2);
+    double s13_max = pow(m0 - m2, 2);
+    bool inrange = (s12 > s12_min) && (s12 < s12_max) && (s23 > s23_min) && (s23 < s23_max) && (s13 > s13_min) && (s13 < s13_max);
+    return (kibble < 0.0) && inrange;
+}
+
+inline double lambda(double x, double y, double z)
+{
+    return x * x + y * y + z * z - 2 * x * y - 2 * x * z - 2 * y * z;
+}
+
+int helicity_to_index(double h)
+{
+    if (h == -0.5)
+        return 0;
+    if (h == +0.5)
+        return 1;
+    // Optional: Fehlerbehandlung
+    return -1;
+}
+// Pauli-Matrizen
+const std::complex<double> pauli[3][2][2] = {
+    {{0, 1}, {1, 0}},
+    {{0, std::complex<double>(0, -1)}, // sigma_y
+     {std::complex<double>(0, 1), 0}},
+    {{1, 0}, {0, -1}}};
+
+// Werte für Spin-1/2
+const double helicities[2] = {-0.5, +0.5};
+
+// Annahme: aligned_amplitude(l0, l1, l2, l3, ...) ist implementiert
+
+std::array<double, 3> compute_polarimetry(
+    MandelstamTuple mandelstam,
+    ThreeBodyAmplitudeModel *model)
+{
+    std::complex<double> numerator[3] = {0, 0, 0};
+    double denominator = 0.0;
+
+    for (int l0 = 0; l0 < 2; ++l0)
+    {
+        for (int l0p = 0; l0p < 2; ++l0p)
+        {
+            for (int l1 = 0; l1 < 2; ++l1)
+            {
+
+                std::vector<int> hels_A = {helicity_to_index(helicities[l0]), 0, 0, helicity_to_index(helicities[l1])};
+                std::vector<int> hels_Ap = {helicity_to_index(helicities[l0p]), 0, 0, helicity_to_index(helicities[l1])};
+                auto A = model->amplitude(mandelstam, hels_A, 1);
+                auto Ap = model->amplitude(mandelstam, hels_Ap, 1);
+                // std::cout << "A: " << A << ", Ap: " << Ap << std::endl;
+                // std::cout << "hels: " << hels_A[0] << ", " << hels_A[1] << ", " << hels_A[2] << ", " << hels_A[3] << std::endl;
+                // std::cout << "hels*: " << hels_Ap[0] << ", " << hels_Ap[1] << ", " << hels_Ap[2] << ", " << hels_Ap[3] << std::endl;
+                for (int i = 0; i < 3; ++i)
+                {
+                    numerator[i] += std::conj(A) * pauli[i][l0][l0p] * Ap;
+                }
+                denominator += std::norm(A);
+            }
+        }
+    }
+    std::array<double, 3> alpha;
+    for (int i = 0; i < 3; ++i)
+    {
+        alpha[i] = numerator[i].real() / denominator;
+    }
+    return alpha;
+}
+
+int main(int argc, char const *argv[])
+{
+
+    std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/lc2ppik-lhcb-2683025(1).json";
+
+    // JSON-Datei laden
+    std::ifstream file(jsonFilePath);
+
+    if (!file)
+    {
+        // Zeige den aktuellen Arbeitsordner an, um Probleme mit dem Dateizugriff zu diagnostizieren
+        char buf[256];
+        std::cout << "Fehler beim Öffnen der Datei! Aktueller Pfad: "
+                  << getcwd(buf, sizeof(buf)) << std::endl;
+        EvtGenReport(EVTGEN_INFO, "EvtGen")
+            << "Konnte die JSON-Datei nicht öffnen!" << std::endl;
+    }
+
+    json decayData;
+    try
+    {
+        file >> decayData;
+    }
+    catch (const std::exception &e)
+    {
+        EvtGenReport(EVTGEN_ERROR, "EvtGen")
+            << "Error parsing JSON file: " << e.what() << std::endl;
+    }
+
+    EvtThreeBodyDecays decayer;
+
+    std::cout << "Loaded JSON data: " << decayData.dump(1) << std::endl;
+
+    auto model = decayer.createDecayModel(decayData);
+
+    std::cout << "Decay model created successfully." << std::endl;
+
+    nlohmann::json decDescription;
+    std::cout << "Creating decay model from JSON data..." << std::endl;
+
+    // Überprüfe, ob die Zerfallsbeschreibung vorhanden ist
+    for (const auto &dist : decayData["distributions"])
+    {
+        if (dist["name"] == "default_model")
+        {
+            decDescription = dist["decay_description"];
+            break;
+        }
+    }
+
+    auto final_state = decDescription["kinematics"]["final_state"];
+    auto initial_state = decDescription["kinematics"]["initial_state"];
+
+    double mParent = initial_state["mass"];
+    double mDaug1 = final_state[0]["mass"];
+    double mDaug2 = final_state[1]["mass"];
+    double mDaug3 = final_state[2]["mass"];
+
+    std::cout << "Loaded masses: mParent = " << mParent
+              << ", mDaug1 = " << mDaug1
+              << ", mDaug2 = " << mDaug2
+              << ", mDaug3 = " << mDaug3 << std::endl;
+
+    double s12_min = pow(mDaug1 + mDaug2, 2);
+    double s12_max = pow(mParent - mDaug3, 2);
+
+    double s23_min = pow(mDaug2 + mDaug3, 2);
+    double s23_max = pow(mParent - mDaug1, 2);
+
+    double s13_min = pow(mDaug1 + mDaug3, 2);
+    double s13_max = pow(mParent - mDaug2, 2);
+
+    int N1 = 100;
+    int N2 = 100;
+
+    // list for all dalitz points
+    std::vector<MandelstamTuple> dalitzPoints;
+    std::vector<Tensor4Dcomp> amplitudes;
+    std::vector<double> intensities;
+    // Loop over all Dalitz points in mParent rest frame
+
+    TH2D *hDalitz = new TH2D("hDalitz", "Dalitz Plot; s_{12} [GeV^{2}]; s_{23} [GeV^{2}]", N1 + 1, s13_min, s13_max, N2 + 1, s23_min, s23_max);
+
+    for (int i = 0; i <= N1; i++)
+    {
+        double s13 = s13_min + i * (s13_max - s13_min) / N1;
+
+        double num = (mParent * mParent - mDaug2 * mDaug2 - s13) * (s13 - mDaug1 * mDaug1 + mDaug3 * mDaug3);
+        double rad2 = lambda(mParent * mParent, s13, mDaug2 * mDaug2);
+        double rad1 = lambda(s13, mDaug1 * mDaug1, mDaug3 * mDaug3);
+
+        double s23_min_dyn = (mDaug2 * mDaug2 + mDaug3 * mDaug3 + (1.0 / (2.0 * s13)) * (num - sqrt(rad1 * rad2)));
+        double s23_max_dyn = (mDaug2 * mDaug2 + mDaug3 * mDaug3 + (1.0 / (2.0 * s13)) * (num + sqrt(rad1 * rad2)));
+
+        // Berechne Intensität und fülle Histogramm
+        for (int j = 0; j <= N2; j++)
+        {
+            double s23 = s23_min_dyn + j * (s23_max_dyn - s23_min_dyn) / N2;
+            double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
+
+            MandelstamTuple mandelstam = {s13, s23, s12};
+
+            MandelstamTuple mandelstam_calc = {s23, s13, s12};
+            dalitzPoints.push_back(mandelstam);
+
+            Tensor4Dcomp amplitude = model->amplitude4d(mandelstam_calc, 1);
+            amplitudes.push_back(amplitude);
+
+            double modelintensity = model->intensity(mandelstam_calc, 1);
+            intensities.push_back(modelintensity);
+        }
+    }
+
+    // Annahme: s1_min, s1_max, s2_min, s2_max sind die Dalitz-Limits
+
+    // Polarimetrie-Histogramme für jede Komponente und Betrag
+    TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                              200, s23_min, s23_max, 200, s13_min, s13_max);
+    TH2D *hAlphaX = new TH2D("hAlphaX", "Alpha_{x}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                             200, s23_min, s23_max, 200, s13_min, s13_max);
+    TH2D *hAlphaY = new TH2D("hAlphaY", "Alpha_{y}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                             200, s23_min, s23_max, 200, s13_min, s13_max);
+    TH2D *hAlphaZ = new TH2D("hAlphaZ", "Alpha_{z}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                             200, s23_min, s23_max, 200, s13_min, s13_max);
+    TH2D *hAlphaAbs = new TH2D("hAlphaAbs", "|Alpha|; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                               200, s23_min, s23_max, 200, s13_min, s13_max);
+
+    for (int i = 1; i <= hDalitz2->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hDalitz2->GetNbinsY(); ++j)
+        {
+            double s23 = hDalitz2->GetXaxis()->GetBinCenter(i);
+            double s13 = hDalitz2->GetYaxis()->GetBinCenter(j);
+            MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
+            double s12 = sigma[2];
+            MandelstamTuple sigma_calc = {s23, s13, s12};
+            double intensity = model->intensity(sigma_calc, 1);
+            hDalitz2->SetBinContent(i, j, intensity);
+            if (intensity > 0)
+            {
+                auto alpha = compute_polarimetry(sigma_calc, model.get());
+                hAlphaX->SetBinContent(i, j, alpha[0]);
+                hAlphaY->SetBinContent(i, j, alpha[1]);
+                hAlphaZ->SetBinContent(i, j, alpha[2]);
+                double abs_alpha = std::sqrt(alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
+                hAlphaAbs->SetBinContent(i, j, abs_alpha);
+            }
+        }
+    }
+
+    // plot Dalitz with points from list
+
+    for (size_t idx = 0; idx < dalitzPoints.size(); ++idx)
+    {
+        double s13 = dalitzPoints[idx][0];
+        double s23 = dalitzPoints[idx][1];
+        double intensity = intensities[idx];
+        int binX = hDalitz->GetXaxis()->FindBin(s13);
+        int binY = hDalitz->GetYaxis()->FindBin(s23);
+        hDalitz->SetBinContent(binX, binY, intensity);
+    }
+
+    // --- Total Polarimetry Vector Field (Quiver-Plot-ähnlich) ---
+    // Wir plotten die Richtung (z.B. x/z-Komponenten als Pfeile) und den Betrag als Farbe
+    // ROOT hat keinen echten Quiver-Plot, aber wir können Pfeile mit TArrow zeichnen
+    TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 900, 800);
+    hAlphaAbs->Draw("COLZ");
+    // Pfeile nur auf grobem Raster, damit es übersichtlich bleibt
+    int stride = 10; // alle 10 Bins ein Pfeil
+    double max_arrow = 0.25 * (hAlphaAbs->GetXaxis()->GetXmax() - hAlphaAbs->GetXaxis()->GetXmin()) / hAlphaAbs->GetNbinsX();
+    for (int i = 1; i <= hAlphaAbs->GetNbinsX(); i += stride)
+    {
+        for (int j = 1; j <= hAlphaAbs->GetNbinsY(); j += stride)
+        {
+            double s13 = hAlphaAbs->GetXaxis()->GetBinCenter(i);
+            double s23 = hAlphaAbs->GetYaxis()->GetBinCenter(j);
+            double ax = hAlphaX->GetBinContent(i, j);
+            double az = hAlphaZ->GetBinContent(i, j);
+            double norm = std::sqrt(ax * ax + az * az);
+            if (norm > 1e-3)
+            {
+                // Normiere Pfeillänge auf max_arrow
+                double dx = max_arrow * ax / norm;
+                double dz = max_arrow * az / norm;
+                TArrow *arrow = new TArrow(s13, s23, s13 + dx, s23 + dz, 0.015, ">");
+                arrow->SetLineColor(kBlack);
+                arrow->SetLineWidth(2);
+                arrow->Draw();
+            }
+        }
+    }
+    cVec->SaveAs("polarimetry_vectorfield_lc.png");
+    delete cVec;
+
+    // Canvas für Dalitz und Polarimetrie
+    TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 1200, 600);
+    c1->Divide(2, 1);
+    c1->cd(1);
+    hDalitz2->Draw("COLZ");
+    c1->cd(2);
+    hDalitz->Draw("COLZ");
+    c1->SaveAs("dalitz_plot_lc.png");
+    delete c1;
+    delete hDalitz;
+
+    // Canvas für Polarimetrie-Komponenten
+    TCanvas *cAlpha = new TCanvas("cAlpha", "Polarimetry Vector Field", 1200, 600);
+    cAlpha->Divide(3, 1);
+    cAlpha->cd(1);
+    hAlphaX->Draw("COLZ");
+    cAlpha->cd(2);
+    hAlphaY->Draw("COLZ");
+    cAlpha->cd(3);
+    hAlphaZ->Draw("COLZ");
+    cAlpha->SaveAs("polarimetry_components_lc.png");
+    delete cAlpha;
+
+    // Canvas für Betrag
+    TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 600, 800);
+    hAlphaAbs->Draw("COLZ");
+    cAbs->SaveAs("polarimetry_abs_lc.png");
+    delete cAbs;
+
+    // Speicher freigeben
+    delete hAlphaX;
+    delete hAlphaY;
+    delete hAlphaZ;
+    delete hAlphaAbs;
+    delete hDalitz2;
+}
