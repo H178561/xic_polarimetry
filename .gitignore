@@ -2,7 +2,6 @@
 *.pdf
 *.pickle
 *.pkl
-*.png
 *.svg
 *.tar.gz
 *.v2
