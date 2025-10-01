@@ -71,10 +71,11 @@ inline double lambda(double x, double y, double z)
 
 int helicity_to_index(double h)
 {
+    // Python mapping: negative helicity -> index 1, positive -> index 0
     if (h == -0.5)
-        return 0;
+        return 1; // Negative helicity -> Index 1
     if (h == +0.5)
-        return 1;
+        return 0; // Positive helicity -> Index 0
     // Optional: Fehlerbehandlung
     return -1;
 }
@@ -92,7 +93,9 @@ const double helicities[2] = {-0.5, +0.5};
 
 std::array<double, 3> compute_polarimetry(
     MandelstamTuple mandelstam,
-    ThreeBodyAmplitudeModel *model)
+    ThreeBodyAmplitudeModel *model,
+    int reference_subsystem = 1,
+    const std::vector<int> &ref = {-1, -1, -1, -1})
 {
     std::complex<double> numerator[3] = {0, 0, 0};
     double denominator = 0.0;
@@ -103,14 +106,12 @@ std::array<double, 3> compute_polarimetry(
         {
             for (int l1 = 0; l1 < 2; ++l1)
             {
-
-                std::vector<int> hels_A = {helicity_to_index(helicities[l0]), 0, 0, helicity_to_index(helicities[l1])};
-                std::vector<int> hels_Ap = {helicity_to_index(helicities[l0p]), 0, 0, helicity_to_index(helicities[l1])};
-                auto A = model->amplitude(mandelstam, hels_A, 1);
-                auto Ap = model->amplitude(mandelstam, hels_Ap, 1);
-                // std::cout << "A: " << A << ", Ap: " << Ap << std::endl;
-                // std::cout << "hels: " << hels_A[0] << ", " << hels_A[1] << ", " << hels_A[2] << ", " << hels_A[3] << std::endl;
-                // std::cout << "hels*: " << hels_Ap[0] << ", " << hels_Ap[1] << ", " << hels_Ap[2] << ", " << hels_Ap[3] << std::endl;
+                // Use reference_subsystem like in Python
+                std::vector<int> hels_A = {helicity_to_index(helicities[l1]), 0, 0, helicity_to_index(helicities[l0])};
+                std::vector<int> hels_Ap = {helicity_to_index(helicities[l1]), 0, 0, helicity_to_index(helicities[l0p])};
+                auto A = model->amplitude(mandelstam, hels_A, reference_subsystem, ref);
+                auto Ap = model->amplitude(mandelstam, hels_Ap, reference_subsystem, ref);
+                // Correct index mapping: l0/l0p are now correctly mapped via helicity_to_index
                 for (int i = 0; i < 3; ++i)
                 {
                     numerator[i] += std::conj(A) * pauli[i][l0][l0p] * Ap;
@@ -119,6 +120,7 @@ std::array<double, 3> compute_polarimetry(
             }
         }
     }
+    denominator = model->intensity(mandelstam, reference_subsystem, ref);
     std::array<double, 3> alpha;
     for (int i = 0; i < 3; ++i)
     {
@@ -241,18 +243,25 @@ int main(int argc, char const *argv[])
     }
 
     // Annahme: s1_min, s1_max, s2_min, s2_max sind die Dalitz-Limits
-
+    int nx = 200;
+    int ny = 200;
     // Polarimetrie-Histogramme für jede Komponente und Betrag
-    TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
-                              200, s23_min, s23_max, 200, s13_min, s13_max);
-    TH2D *hAlphaX = new TH2D("hAlphaX", "Alpha_{x}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
-                             200, s23_min, s23_max, 200, s13_min, s13_max);
-    TH2D *hAlphaY = new TH2D("hAlphaY", "Alpha_{y}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
-                             200, s23_min, s23_max, 200, s13_min, s13_max);
-    TH2D *hAlphaZ = new TH2D("hAlphaZ", "Alpha_{z}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
-                             200, s23_min, s23_max, 200, s13_min, s13_max);
-    TH2D *hAlphaAbs = new TH2D("hAlphaAbs", "|Alpha|; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
-                               200, s23_min, s23_max, 200, s13_min, s13_max);
+    TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                              nx, s23_min, s23_max, ny, s13_min, s13_max);
+    TH2D *hAlphaX = new TH2D("hAlphaX", "Alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                             nx, s23_min, s23_max, ny, s13_min, s13_max);
+    TH2D *hAlphaY = new TH2D("hAlphaY", "Alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                             nx, s23_min, s23_max, ny, s13_min, s13_max);
+    TH2D *hAlphaZ = new TH2D("hAlphaZ", "Alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                             nx, s23_min, s23_max, ny, s13_min, s13_max);
+    TH2D *hAlphaAbs = new TH2D("hAlphaAbs", "|Alpha|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                               nx, s23_min, s23_max, ny, s13_min, s13_max);
+    TH2D *hItimesAlphaX = new TH2D("hItimesAlphaX", "I * Alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   nx, s23_min, s23_max, ny, s13_min, s13_max);
+    TH2D *hItimesAlphaY = new TH2D("hItimesAlphaY", "I * Alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   nx, s23_min, s23_max, ny, s13_min, s13_max);
+    TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "I * Alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   nx, s23_min, s23_max, ny, s13_min, s13_max);
 
     for (int i = 1; i <= hDalitz2->GetNbinsX(); ++i)
     {
@@ -263,16 +272,28 @@ int main(int argc, char const *argv[])
             MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
             double s12 = sigma[2];
             MandelstamTuple sigma_calc = {s23, s13, s12};
-            double intensity = model->intensity(sigma_calc, 1);
-            hDalitz2->SetBinContent(i, j, intensity);
-            if (intensity > 0)
+            int reference_frame = 1; // pK in rest frame of parent along z-axis
+
+            double intensity = model->intensity(sigma_calc, reference_frame);
+            if (intensity > 0 and intensity != std::nan(""))
             {
-                auto alpha = compute_polarimetry(sigma_calc, model.get());
-                hAlphaX->SetBinContent(i, j, alpha[0]);
-                hAlphaY->SetBinContent(i, j, alpha[1]);
-                hAlphaZ->SetBinContent(i, j, alpha[2]);
-                double abs_alpha = std::sqrt(alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
-                hAlphaAbs->SetBinContent(i, j, abs_alpha);
+                hDalitz2->SetBinContent(i, j, intensity);
+
+                // Use reference_subsystem = 1 like in Python notebook (cell 14)
+                auto alpha = compute_polarimetry(sigma_calc, model.get(), reference_frame);
+
+                if (!std::isnan(alpha[0]) && !std::isnan(alpha[1]) && !std::isnan(alpha[2]))
+                {
+                    hAlphaX->SetBinContent(i, j, alpha[0]);
+                    hAlphaY->SetBinContent(i, j, alpha[1]);
+                    hAlphaZ->SetBinContent(i, j, alpha[2]);
+
+                    hItimesAlphaX->SetBinContent(i, j, intensity * alpha[0]);
+                    hItimesAlphaY->SetBinContent(i, j, intensity * alpha[1]);
+                    hItimesAlphaZ->SetBinContent(i, j, intensity * alpha[2]);
+                    double abs_alpha = std::sqrt(alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
+                    hAlphaAbs->SetBinContent(i, j, abs_alpha);
+                }
             }
         }
     }
@@ -308,10 +329,11 @@ int main(int argc, char const *argv[])
             double norm = std::sqrt(ax * ax + az * az);
             if (norm > 1e-3)
             {
-                // Normiere Pfeillänge auf max_arrow
-                double dx = max_arrow * ax / norm;
-                double dz = max_arrow * az / norm;
-                TArrow *arrow = new TArrow(s13, s23, s13 + dx, s23 + dz, 0.015, ">");
+                // Python mapping: X-axis = z-component, Y-axis = x-component
+                // (see plot_polarimetry_field in Python notebook)
+                double dx = max_arrow * az / norm; // z-component as X-direction
+                double dy = max_arrow * ax / norm; // x-component as Y-direction
+                TArrow *arrow = new TArrow(s13, s23, s13 + dx, s23 + dy, 0.015, ">");
                 arrow->SetLineColor(kBlack);
                 arrow->SetLineWidth(2);
                 arrow->Draw();
@@ -322,30 +344,55 @@ int main(int argc, char const *argv[])
     delete cVec;
 
     // Canvas für Dalitz und Polarimetrie
-    TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 1200, 600);
-    c1->Divide(2, 1);
+    TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 800, 600);
     c1->cd(1);
     hDalitz2->Draw("COLZ");
-    c1->cd(2);
-    hDalitz->Draw("COLZ");
+
     c1->SaveAs("dalitz_plot_lc.png");
     delete c1;
     delete hDalitz;
 
-    // Canvas für Polarimetrie-Komponenten
+    // Canvas für Polarimetrie-Komponenten mit einheitlicher Skala
+    // Finde globales Min/Max für Alpha-Komponenten
+    double alpha_min = std::min({hAlphaX->GetMinimum(), hAlphaY->GetMinimum(), hAlphaZ->GetMinimum()});
+    double alpha_max = std::max({hAlphaX->GetMaximum(), hAlphaY->GetMaximum(), hAlphaZ->GetMaximum()});
+    double alpha_range = std::max(std::abs(alpha_min), std::abs(alpha_max));
+
     TCanvas *cAlpha = new TCanvas("cAlpha", "Polarimetry Vector Field", 1200, 600);
     cAlpha->Divide(3, 1);
     cAlpha->cd(1);
+    hAlphaX->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
     hAlphaX->Draw("COLZ");
     cAlpha->cd(2);
+    hAlphaY->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
     hAlphaY->Draw("COLZ");
     cAlpha->cd(3);
+    hAlphaZ->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
     hAlphaZ->Draw("COLZ");
     cAlpha->SaveAs("polarimetry_components_lc.png");
     delete cAlpha;
 
+    // Canvas für I * Alpha mit einheitlicher Skala
+    // Finde globales Min/Max für I*Alpha-Komponenten
+    double Ialpha_min = std::min({hItimesAlphaX->GetMinimum(), hItimesAlphaY->GetMinimum(), hItimesAlphaZ->GetMinimum()});
+    double Ialpha_max = std::max({hItimesAlphaX->GetMaximum(), hItimesAlphaY->GetMaximum(), hItimesAlphaZ->GetMaximum()});
+    double Ialpha_range = std::max(std::abs(Ialpha_min), std::abs(Ialpha_max));
+
+    TCanvas *cIalpha = new TCanvas("cIalpha", "I * Alpha", 1200, 600);
+    cIalpha->Divide(3, 1);
+    cIalpha->cd(1);
+    hItimesAlphaX->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
+    hItimesAlphaX->Draw("COLZ");
+    cIalpha->cd(2);
+    hItimesAlphaY->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
+    hItimesAlphaY->Draw("COLZ");
+    cIalpha->cd(3);
+    hItimesAlphaZ->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
+    hItimesAlphaZ->Draw("COLZ");
+    cIalpha->SaveAs("polarimetry_Ialpha_lc.png");
+
     // Canvas für Betrag
-    TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 600, 800);
+    TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 800, 600);
     hAlphaAbs->Draw("COLZ");
     cAbs->SaveAs("polarimetry_abs_lc.png");
     delete cAbs;
