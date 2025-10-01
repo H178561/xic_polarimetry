@@ -248,19 +248,19 @@ int main(int argc, char const *argv[])
     // Polarimetrie-Histogramme für jede Komponente und Betrag
     TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                               nx, s23_min, s23_max, ny, s13_min, s13_max);
-    TH2D *hAlphaX = new TH2D("hAlphaX", "Alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+    TH2D *hAlphaX = new TH2D("hAlphaX", "L_{c}, #alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                              nx, s23_min, s23_max, ny, s13_min, s13_max);
-    TH2D *hAlphaY = new TH2D("hAlphaY", "Alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+    TH2D *hAlphaY = new TH2D("hAlphaY", "L_{c}, #alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                              nx, s23_min, s23_max, ny, s13_min, s13_max);
-    TH2D *hAlphaZ = new TH2D("hAlphaZ", "Alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+    TH2D *hAlphaZ = new TH2D("hAlphaZ", "L_{c}, #alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                              nx, s23_min, s23_max, ny, s13_min, s13_max);
-    TH2D *hAlphaAbs = new TH2D("hAlphaAbs", "|Alpha|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+    TH2D *hAlphaAbs = new TH2D("hAlphaAbs", "L_{c}, |#alpha|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                nx, s23_min, s23_max, ny, s13_min, s13_max);
-    TH2D *hItimesAlphaX = new TH2D("hItimesAlphaX", "I * Alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+    TH2D *hItimesAlphaX = new TH2D("hItimesAlphaX", "L_{c}, I *  #alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, s23_min, s23_max, ny, s13_min, s13_max);
-    TH2D *hItimesAlphaY = new TH2D("hItimesAlphaY", "I * Alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+    TH2D *hItimesAlphaY = new TH2D("hItimesAlphaY", "L_{c}, I * #alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, s23_min, s23_max, ny, s13_min, s13_max);
-    TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "I * Alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+    TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "L_{c}, I * #alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, s23_min, s23_max, ny, s13_min, s13_max);
 
     for (int i = 1; i <= hDalitz2->GetNbinsX(); ++i)
@@ -316,8 +316,12 @@ int main(int argc, char const *argv[])
     TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 900, 800);
     hAlphaAbs->Draw("COLZ");
     // Pfeile nur auf grobem Raster, damit es übersichtlich bleibt
-    int stride = 10; // alle 10 Bins ein Pfeil
-    double max_arrow = 0.25 * (hAlphaAbs->GetXaxis()->GetXmax() - hAlphaAbs->GetXaxis()->GetXmin()) / hAlphaAbs->GetNbinsX();
+    int stride = 6; // alle 5 Bins ein Pfeil
+
+    // Finde den maximalen |α|-Wert für Normierung (wie in Python)
+    double max_alpha_abs = hAlphaAbs->GetMaximum();
+    double base_arrow_length = 0.15 * (hAlphaAbs->GetXaxis()->GetXmax() - hAlphaAbs->GetXaxis()->GetXmin()) / hAlphaAbs->GetNbinsX();
+
     for (int i = 1; i <= hAlphaAbs->GetNbinsX(); i += stride)
     {
         for (int j = 1; j <= hAlphaAbs->GetNbinsY(); j += stride)
@@ -326,21 +330,29 @@ int main(int argc, char const *argv[])
             double s23 = hAlphaAbs->GetYaxis()->GetBinCenter(j);
             double ax = hAlphaX->GetBinContent(i, j);
             double az = hAlphaZ->GetBinContent(i, j);
-            double norm = std::sqrt(ax * ax + az * az);
-            if (norm > 1e-3)
+            double alpha_abs = hAlphaAbs->GetBinContent(i, j);
+
+            if (alpha_abs > 1e-3)
             {
                 // Python mapping: X-axis = z-component, Y-axis = x-component
                 // (see plot_polarimetry_field in Python notebook)
-                double dx = max_arrow * az / norm; // z-component as X-direction
-                double dy = max_arrow * ax / norm; // x-component as Y-direction
-                TArrow *arrow = new TArrow(s13, s23, s13 + dx, s23 + dy, 0.015, ">");
+                // Pfeil-Länge proportional zu |α| wie in Python quiver plot
+                double arrow_length = base_arrow_length * (alpha_abs / max_alpha_abs);
+                double dx = arrow_length * az / alpha_abs; // z-component as X-direction
+                double dy = arrow_length * ax / alpha_abs; // x-component as Y-direction
+
+                TArrow *arrow = new TArrow(s13, s23, s13 + dx, s23 + dy, 0.01, ">");
+                // Pfeil-Farbe und -dicke auch abhängig von |α|
                 arrow->SetLineColor(kBlack);
-                arrow->SetLineWidth(2);
+                arrow->SetLineWidth(1 + (int)(3 * alpha_abs / max_alpha_abs)); // Dicke 1-4
                 arrow->Draw();
             }
         }
     }
-    cVec->SaveAs("polarimetry_vectorfield_lc.png");
+    // Set title of plot to Total Polarimetry Vector Field #L_{c}(X: #alpha_{x}, Z: #alpha_{z})
+    hAlphaAbs->SetTitle("Total Polarimetry Vector Field L_{c}(X: #alpha_{x}, Z: #alpha_{z})");
+
+    cVec->SaveAs("Plots/Lc/polarimetry_vectorfield_lc.png");
     delete cVec;
 
     // Canvas für Dalitz und Polarimetrie
@@ -348,7 +360,7 @@ int main(int argc, char const *argv[])
     c1->cd(1);
     hDalitz2->Draw("COLZ");
 
-    c1->SaveAs("dalitz_plot_lc.png");
+    c1->SaveAs("Plots/Lc/dalitz_plot_lc.png");
     delete c1;
     delete hDalitz;
 
@@ -369,7 +381,7 @@ int main(int argc, char const *argv[])
     cAlpha->cd(3);
     hAlphaZ->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
     hAlphaZ->Draw("COLZ");
-    cAlpha->SaveAs("polarimetry_components_lc.png");
+    cAlpha->SaveAs("Plots/Lc/polarimetry_components_lc.png");
     delete cAlpha;
 
     // Canvas für I * Alpha mit einheitlicher Skala
@@ -389,12 +401,13 @@ int main(int argc, char const *argv[])
     cIalpha->cd(3);
     hItimesAlphaZ->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
     hItimesAlphaZ->Draw("COLZ");
-    cIalpha->SaveAs("polarimetry_Ialpha_lc.png");
+    cIalpha->SaveAs("Plots/Lc/polarimetry_Ialpha_lc.png");
 
     // Canvas für Betrag
     TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 800, 600);
     hAlphaAbs->Draw("COLZ");
-    cAbs->SaveAs("polarimetry_abs_lc.png");
+    hAlphaAbs->SetTitle("L_{c} |#alpha_{x}|, Z: |#alpha_{z}|");
+    cAbs->SaveAs("Plots/Lc/polarimetry_abs_lc.png");
     delete cAbs;
 
     // Speicher freigeben
