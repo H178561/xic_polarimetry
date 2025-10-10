@@ -317,7 +317,7 @@ int main(int argc, char const *argv[])
     hAlphaAbs->Draw("COLZ");
     // Pfeile nur auf grobem Raster, damit es übersichtlich bleibt
     int stride = 6; // alle 5 Bins ein Pfeil
-
+    bool printed = false;
     // Finde den maximalen |α|-Wert für Normierung (wie in Python)
     double max_alpha_abs = hAlphaAbs->GetMaximum();
     double base_arrow_length = 0.15 * (hAlphaAbs->GetXaxis()->GetXmax() - hAlphaAbs->GetXaxis()->GetXmin()) / hAlphaAbs->GetNbinsX();
@@ -337,15 +337,23 @@ int main(int argc, char const *argv[])
                 // Python mapping: X-axis = z-component, Y-axis = x-component
                 // (see plot_polarimetry_field in Python notebook)
                 // Pfeil-Länge proportional zu |α| wie in Python quiver plot
-                double arrow_length = base_arrow_length * (alpha_abs / max_alpha_abs);
+                double scale = 50.0; // Skalenfaktor für Pfeil-Länge
+
+                double arrow_length = base_arrow_length * scale * (alpha_abs / max_alpha_abs);
                 double dx = arrow_length * az / alpha_abs; // z-component as X-direction
                 double dy = arrow_length * ax / alpha_abs; // x-component as Y-direction
-
-                TArrow *arrow = new TArrow(s13, s23, s13 + dx, s23 + dy, 0.01, ">");
+                if (!printed)
+                {
+                    std::cout << "At (s13, s23)=(" << s13 << ", " << s23 << "): |α|=" << alpha_abs
+                              << ", αx=" << ax << ", αz=" << az
+                              << " -> arrow (dx, dy)=(" << dx << ", " << dy << ")" << std::endl;
+                    printed = true;
+                }
+                TArrow *arrow_K = new TArrow(s13, s23, s13 + dx, s23 + dy, 0.005, "|>");
                 // Pfeil-Farbe und -dicke auch abhängig von |α|
-                arrow->SetLineColor(kBlack);
-                arrow->SetLineWidth(1 + (int)(3 * alpha_abs / max_alpha_abs)); // Dicke 1-4
-                arrow->Draw();
+                arrow_K->SetLineColor(kBlack);
+                arrow_K->SetLineWidth(1 + (int)(3 * alpha_abs / max_alpha_abs)); // Dicke 1-4
+                arrow_K->Draw();
             }
         }
     }
