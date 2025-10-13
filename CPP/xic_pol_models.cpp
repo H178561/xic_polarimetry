@@ -154,7 +154,17 @@ int main(int argc, char const *argv[])
         "/home/hvdsmagt/Julia/polarimetry/CPP/json/model18.json",
         "/home/hvdsmagt/Julia/polarimetry/CPP/json/model19.json",
         "/home/hvdsmagt/Julia/polarimetry/CPP/json/model20.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model21.json"}
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model21.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model22.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model23.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model24.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model25.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model26.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model27.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model28.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model29.json",
+        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model32.json",
+    };
 
     // std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/xic/xic2pKpi-model_final.json";
 
@@ -444,3 +454,4 @@ int main(int argc, char const *argv[])
         delete hAlphaAbs;
         delete hDalitz2;
     }
+}

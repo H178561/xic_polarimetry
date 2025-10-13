@@ -20,7 +20,17 @@ lc_pol: lc_pol.cpp
 xic_pol: xic_pol.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+xic_pol_old: xic_pol_old.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+xic_pol_single_model: xic_pol_single_model.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+xic_pol_models: xic_pol_models.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 .PHONY: clean
 clean:
 	rm -f xic_pol mainXic2pKpi
 	rm -f xic_pol_old
+	rm -f xic_pol_single_model
