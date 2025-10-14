@@ -132,44 +132,17 @@ std::array<double, 3> compute_polarimetry(
 int main(int argc, char const *argv[])
 {
 
-    std::vector<std::string> jsonFilePaths = {
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model0.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model1.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model2.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model3.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model4.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model5.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model6.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model7.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model8.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model9.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model10.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model11.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model12.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model13.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model14.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model15.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model16.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model17.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model18.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model19.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model20.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model21.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model22.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model23.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model24.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model25.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model26.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model27.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model28.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model29.json",
-        "/home/hvdsmagt/Julia/polarimetry/CPP/json/model32.json",
-    };
+    std::vector<std::string> models = {
+        //"model0", "model1", "model2", "model3", "model4", "model5", "model6", "model7", "model8", "model9",
+        //"model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
+        //"model20",
+        "model21", "model22", "model23", "model24", "model25", "model26", "model27", "model28", "model29", "model32"};
 
     // std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/xic/xic2pKpi-model_final.json";
 
-    for (const auto &jsonFilePath : jsonFilePaths)
+    for (const auto &modelname : models)
     {
+        std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/CPP/json/" + modelname + ".json";
         std::cout << "Processing file: " << jsonFilePath << std::endl;
         // JSON-Datei laden
         std::ifstream file(jsonFilePath);
@@ -389,63 +362,24 @@ int main(int argc, char const *argv[])
         }
         hAlphaAbs->SetTitle("Total Polarimetry Vector Field #Xi_{c} (X: #alpha_{x}, Z: #alpha_{z})");
 
-        cVec->SaveAs("Plots/Xic/polarimetry_vectorfield.png");
+        std::string outfilename = "Plots/modelplots/" + modelname + "polarimetry_vectorfield.png";
+        cVec->SaveAs(outfilename.c_str());
+
+        // root file to save histograms
+        std::string rootfilename = "Root/" + modelname + "polarimetry_histograms.root";
+        TFile *outFile = new TFile(rootfilename.c_str(), "RECREATE");
+        hAlphaX->Write();
+        hAlphaY->Write();
+        hAlphaZ->Write();
+        hAlphaAbs->Write();
+        hItimesAlphaX->Write();
+        hItimesAlphaY->Write();
+        hItimesAlphaZ->Write();
+        hDalitz2->Write();
+        outFile->Close();
+
+        delete outFile;
         delete cVec;
-
-        // Canvas für Dalitz und Polarimetrie
-        TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 800, 600);
-        c1->cd(1);
-        hDalitz2->Draw("COLZ");
-
-        c1->SaveAs("Plots/Xic/dalitz_plot.png");
-        delete c1;
-        delete hDalitz;
-
-        // Canvas für Polarimetrie-Komponenten mit einheitlicher Skala
-        // Finde globales Min/Max für Alpha-Komponenten
-        double alpha_min = std::min({hAlphaX->GetMinimum(), hAlphaY->GetMinimum(), hAlphaZ->GetMinimum()});
-        double alpha_max = std::max({hAlphaX->GetMaximum(), hAlphaY->GetMaximum(), hAlphaZ->GetMaximum()});
-        double alpha_range = std::max(std::abs(alpha_min), std::abs(alpha_max));
-
-        TCanvas *cAlpha = new TCanvas("cAlpha", "Polarimetry Vector Field", 1200, 600);
-        cAlpha->Divide(3, 1);
-        cAlpha->cd(1);
-        hAlphaX->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
-        hAlphaX->Draw("COLZ");
-        cAlpha->cd(2);
-        hAlphaY->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
-        hAlphaY->Draw("COLZ");
-        cAlpha->cd(3);
-        hAlphaZ->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
-        hAlphaZ->Draw("COLZ");
-        cAlpha->SaveAs("Plots/Xic/polarimetry_components.png");
-        delete cAlpha;
-
-        // Canvas für I * Alpha mit einheitlicher Skala
-        // Finde globales Min/Max für I*Alpha-Komponenten
-        double Ialpha_min = std::min({hItimesAlphaX->GetMinimum(), hItimesAlphaY->GetMinimum(), hItimesAlphaZ->GetMinimum()});
-        double Ialpha_max = std::max({hItimesAlphaX->GetMaximum(), hItimesAlphaY->GetMaximum(), hItimesAlphaZ->GetMaximum()});
-        double Ialpha_range = std::max(std::abs(Ialpha_min), std::abs(Ialpha_max));
-
-        TCanvas *cIalpha = new TCanvas("cIalpha", "I * Alpha", 1200, 600);
-        cIalpha->Divide(3, 1);
-        cIalpha->cd(1);
-        hItimesAlphaX->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
-        hItimesAlphaX->Draw("COLZ");
-        cIalpha->cd(2);
-        hItimesAlphaY->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
-        hItimesAlphaY->Draw("COLZ");
-        cIalpha->cd(3);
-        hItimesAlphaZ->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
-        hItimesAlphaZ->Draw("COLZ");
-        cIalpha->SaveAs("Plots/Xic/polarimetry_Ialpha.png");
-
-        // Canvas für Betrag
-        TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 800, 600);
-        hAlphaAbs->Draw("COLZ");
-        hAlphaAbs->SetTitle("Polarimetry Magnitude |#alpha| #Xi_{c}");
-        cAbs->SaveAs("Plots/Xic/polarimetry_abs.png");
-        delete cAbs;
 
         // Speicher freigeben
         delete hAlphaX;
