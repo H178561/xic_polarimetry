@@ -132,7 +132,7 @@ std::array<double, 3> compute_polarimetry(
 int main(int argc, char const *argv[])
 {
 
-    std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/xic/xic2pKpi-model_final.json";
+    std::string jsonFilePath = "../data/xic/xic2pKpi-model_final.json";
 
     // JSON-Datei laden
     std::ifstream file(jsonFilePath);

@@ -11,6 +11,8 @@
 #include "TH2D.h"
 #include "TCanvas.h"
 #include "TArrow.h"
+#include "TStyle.h"
+#include "TColor.h"
 
 // Berechnet die drei Mandelstam-Invarianten aus zwei gegebenen und den Massen (analog zu Julia)
 // Falls eine der drei Invarianten < 0 ist, wird sie aus den anderen beiden und sum(ms^2) berechnet
@@ -132,7 +134,8 @@ std::array<double, 3> compute_polarimetry(
 int main(int argc, char const *argv[])
 {
 
-    std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/lc2ppik-lhcb-2683025(1).json";
+    // std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/lc2ppik-lhcb-2683025(1).json";
+    std::string jsonFilePath = "../data/lc2ppik-lhcb-2683025(1).json";
 
     // JSON-Datei laden
     std::ifstream file(jsonFilePath);
@@ -311,12 +314,18 @@ int main(int argc, char const *argv[])
     }
 
     // --- Total Polarimetry Vector Field (Quiver-Plot-ähnlich) ---
-    // Wir plotten die Richtung (z.B. x/z-Komponenten als Pfeile) und den Betrag als Farbe
-    // ROOT hat keinen echten Quiver-Plot, aber wir können Pfeile mit TArrow zeichnen
+    // Vektorfeld ohne Hintergrund (nur Pfeile), eingefärbt nach Länge
     TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 900, 800);
-    hAlphaAbs->Draw("COLZ");
+    cVec->SetRightMargin(0.15);
+
+    // Erstelle einen leeren Frame mit den richtigen Achsengrenzen
+    TH2D *hFrame = new TH2D("hFrame", "; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                            nx, s23_min, s23_max, ny, s13_min, s13_max);
+    hFrame->SetStats(0);
+    hFrame->Draw();
+
     // Pfeile nur auf grobem Raster, damit es übersichtlich bleibt
-    int stride = 6; // alle 5 Bins ein Pfeil
+    int stride = 6; // alle 6 Bins ein Pfeil
     bool printed = false;
     // Finde den maximalen |α|-Wert für Normierung (wie in Python)
     double max_alpha_abs = hAlphaAbs->GetMaximum();
@@ -349,6 +358,7 @@ int main(int argc, char const *argv[])
                               << " -> arrow (dx, dy)=(" << dx << ", " << dy << ")" << std::endl;
                     printed = true;
                 }
+
                 TArrow *arrow_K = new TArrow(s13, s23, s13 + dx, s23 + dy, 0.005, "|>");
                 // Pfeil-Farbe und -dicke auch abhängig von |α|
                 arrow_K->SetLineColor(kBlack);
@@ -357,10 +367,9 @@ int main(int argc, char const *argv[])
             }
         }
     }
-    // Set title of plot to Total Polarimetry Vector Field #L_{c}(X: #alpha_{x}, Z: #alpha_{z})
-    hAlphaAbs->SetTitle("Total Polarimetry Vector Field L_{c}(X: #alpha_{x}, Z: #alpha_{z})");
 
     cVec->SaveAs("Plots/Lc/polarimetry_vectorfield_lc.png");
+    delete hFrame;
     delete cVec;
 
     // Canvas für Dalitz und Polarimetrie
@@ -378,7 +387,7 @@ int main(int argc, char const *argv[])
     double alpha_max = std::max({hAlphaX->GetMaximum(), hAlphaY->GetMaximum(), hAlphaZ->GetMaximum()});
     double alpha_range = std::max(std::abs(alpha_min), std::abs(alpha_max));
 
-    TCanvas *cAlpha = new TCanvas("cAlpha", "Polarimetry Vector Field", 1200, 600);
+    TCanvas *cAlpha = new TCanvas("cAlpha", "", 1200, 600);
     cAlpha->Divide(3, 1);
     cAlpha->cd(1);
     hAlphaX->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
