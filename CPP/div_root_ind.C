@@ -21,8 +21,7 @@ void div_root_ind()
         "model18", "model19", "model20", "model21", "model22", "model23", "model24",
         "model25", "model26",
         "model27", "model28", "model29",
-        "model30", "model31",
-        "model32"};
+        "model30", "model31"};
 
     std::cout << "Loading model histograms..." << std::endl;
 
@@ -39,7 +38,9 @@ void div_root_ind()
     TH2D *hRefAlphaY = (TH2D *)refFile->Get("hAlphaY");
     TH2D *hRefAlphaZ = (TH2D *)refFile->Get("hAlphaZ");
 
-    if (!hRefAlphaX || !hRefAlphaY || !hRefAlphaZ)
+    TH2D *hDalitz = (TH2D *)refFile->Get("dalitz2");
+
+    if (!hRefAlphaX || !hRefAlphaY || !hRefAlphaZ || !hDalitz)
     {
         std::cerr << "Error: Could not load reference histograms from " << refFileName << std::endl;
         refFile->Close();
@@ -54,25 +55,25 @@ void div_root_ind()
     double ymin = hRefAlphaX->GetYaxis()->GetXmin();
     double ymax = hRefAlphaX->GetYaxis()->GetXmax();
 
-    // Histogramme für Standardabweichungen
+    // Histogramme für Standardabweichungen (intensitäts-normiert)
     TH2D *hUncertaintyX = new TH2D("hUncertaintyX",
-                                   "Model Uncertainty #alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   "Model Uncertainty #alpha_{x}/I; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, xmin, xmax, ny, ymin, ymax);
 
     TH2D *hUncertaintyY = new TH2D("hUncertaintyY",
-                                   "Model Uncertainty #alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   "Model Uncertainty #alpha_{y}/I; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, xmin, xmax, ny, ymin, ymax);
 
     TH2D *hUncertaintyZ = new TH2D("hUncertaintyZ",
-                                   "Model Uncertainty #alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   "Model Uncertainty #alpha_{z}/I; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, xmin, xmax, ny, ymin, ymax);
 
     TH2D *hUncertaintyTotal = new TH2D("hUncertaintyTotal",
-                                       "Total Model Uncertainty |#Delta#alpha|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                       "Total Model Uncertainty |#Delta#alpha/I|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                        nx, xmin, xmax, ny, ymin, ymax);
 
     TH2D *hMaxDeviation = new TH2D("hMaxDeviation",
-                                   "Maximum Deviation from model0; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   "Maximum Deviation from model0 (#alpha/I); m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, xmin, xmax, ny, ymin, ymax);
 
     // Vektoren zum Speichern der Werte für jedes Bin
@@ -111,6 +112,14 @@ void div_root_ind()
 
         std::cout << "Loaded " << modelName << std::endl;
 
+        // Dalitz-Histogramm für Intensität laden
+        TH2D *hModelDalitz = (TH2D *)file->Get("dalitz2");
+        if (!hModelDalitz)
+        {
+            std::cout << "Warning: Could not load Dalitz histogram from " << fileName << ", using reference Dalitz" << std::endl;
+            hModelDalitz = hDalitz; // Fallback auf Referenz-Dalitz
+        }
+
         // Werte für jedes Bin sammeln
         for (int i = 1; i <= nx; ++i)
         {
@@ -119,6 +128,20 @@ void div_root_ind()
                 double alphaX = hAlphaX->GetBinContent(i, j);
                 double alphaY = hAlphaY->GetBinContent(i, j);
                 double alphaZ = hAlphaZ->GetBinContent(i, j);
+                double intensity = hModelDalitz->GetBinContent(i, j);
+
+                // Normierung durch Intensität (falls Intensität > 0)
+                if (intensity > 1e-10 && !std::isnan(intensity))
+                {
+                    alphaX /= intensity;
+                    alphaY /= intensity;
+                    alphaZ /= intensity;
+                }
+                else
+                {
+                    // Wenn Intensität zu klein oder NaN, Bin überspringen
+                    continue;
+                }
 
                 // Nur physikalische Werte speichern (nicht NaN, nicht 0)
                 if (!std::isnan(alphaX) && !std::isnan(alphaY) && !std::isnan(alphaZ) &&
@@ -144,6 +167,19 @@ void div_root_ind()
             double refX = hRefAlphaX->GetBinContent(i, j);
             double refY = hRefAlphaY->GetBinContent(i, j);
             double refZ = hRefAlphaZ->GetBinContent(i, j);
+            double refIntensity = hDalitz->GetBinContent(i, j);
+
+            // Referenzwerte durch Intensität normieren
+            if (refIntensity > 1e-10 && !std::isnan(refIntensity))
+            {
+                refX /= refIntensity;
+                refY /= refIntensity;
+                refZ /= refIntensity;
+            }
+            else
+            {
+                continue; // Bin überspringen wenn Intensität zu klein
+            }
 
             std::vector<double> &valsX = alphaX_values[i][j];
             std::vector<double> &valsY = alphaY_values[i][j];
@@ -195,7 +231,7 @@ void div_root_ind()
     std::cout << "Creating plots..." << std::endl;
 
     // Plots erstellen
-    TCanvas *c1 = new TCanvas("c1", "Model Uncertainties", 2400, 600);
+    TCanvas *c1 = new TCanvas("c1", "Model Uncertainties", 1500, 2000);
     c1->Divide(2, 3);
 
     c1->cd(1);
@@ -218,7 +254,7 @@ void div_root_ind()
     gPad->SetRightMargin(0.15);
     hMaxDeviation->Draw("COLZ");
 
-    c1->SaveAs("Plots/modelplots/model_uncertainties.png");
+    c1->SaveAs("Plots/modelplots/model_uncertainties_ind.png");
 
     // Separater Plot für maximale Abweichung
     TCanvas *c3 = new TCanvas("c3", "Maximum Deviation", 900, 800);
@@ -226,7 +262,7 @@ void div_root_ind()
     hMaxDeviation->SetTitle("Maximum Deviation |#Delta#vec{#alpha}|; m^{2}(K^{-}#pi^{+}) [GeV^{2}]; m^{2}(pK^{-}) [GeV^{2}]");
     hMaxDeviation->Draw("COLZ");
 
-    c3->SaveAs("Plots/modelplots/max_deviation.png");
+    c3->SaveAs("Plots/modelplots/max_deviation_ind.png");
 
     // Vektorfeld mit Unsicherheiten
     TCanvas *c2 = new TCanvas("c2", "Uncertainty Vector Field", 900, 800);
@@ -262,19 +298,12 @@ void div_root_ind()
         }
     }
 
-    hUncertaintyTotal->SetTitle("Model Uncertainty Vector Field (X: #Delta#alpha_{x}, Z: #Delta#alpha_{z})");
-    c2->SaveAs("Plots/modelplots/model_uncertainty_vectorfield.png");
+    hUncertaintyTotal->SetTitle("Model Uncertainty Vector Field (X: #Delta#alpha_{x}/I, Z: #Delta#alpha_{z}/I)");
+    c2->SaveAs("Plots/modelplots/model_uncertainty_vectorfield_ind.png");
 
     // Ergebnisse in ROOT-Datei speichern
-    TFile *outFile = new TFile("Root/model_uncertainties.root", "RECREATE");
-    hUncertaintyX->Write();
-    hUncertaintyY->Write();
-    hUncertaintyZ->Write();
-    hUncertaintyTotal->Write();
-    hMaxDeviation->Write();
-    hRefAlphaX->Write("hRefAlphaX");
-    hRefAlphaY->Write("hRefAlphaY");
-    hRefAlphaZ->Write("hRefAlphaZ");
+    TFile *outFile = new TFile("Root/model_uncertainties_imd.root", "RECREATE");
+
     outFile->Close();
 
     std::cout << "Done! Results saved to:" << std::endl;
