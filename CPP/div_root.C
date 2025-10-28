@@ -18,9 +18,10 @@ void div_root()
         "model0", "model1", "model2", "model3", "model4", "model5",
         "model6", "model7", "model8", "model9", "model10", "model11",
         "model12", "model13", "model14", "model15", "model16", "model17",
-        "model18", "model19", "model21", "model22", "model23", "model24",
+        "model18", "model19", "model20", "model21", "model22", "model23", "model24",
         "model25", "model26",
-        "model27", "model28", "model29", "model32"};
+        "model27", "model28", "model29",
+        "model30", "model31"};
 
     std::cout << "Loading model histograms..." << std::endl;
 
@@ -202,12 +203,6 @@ void div_root()
     c3->SetRightMargin(0.15);
     hMaxDeviation->SetTitle("Maximum Deviation |#Delta#vec{#alpha}|; m^{2}(K^{-}#pi^{+}) [GeV^{2}]; m^{2}(pK^{-}) [GeV^{2}]");
     hMaxDeviation->Draw("COLZ");
-
-    // LHCb Label hinzufügen
-    TLatex latex;
-    latex.SetNDC();
-    latex.SetTextSize(0.04);
-    latex.DrawText(0.15, 0.85, "LHCb");
 
     c3->SaveAs("Plots/modelplots/max_deviation.png");
 

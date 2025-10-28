@@ -136,7 +136,9 @@ int main(int argc, char const *argv[])
         //"model0", "model1", "model2", "model3", "model4", "model5", "model6", "model7", "model8", "model9",
         //"model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
         //"model20",
-        "model21", "model22", "model23", "model24", "model25", "model26", "model27", "model28", "model29", "model32"};
+        //"model21", "model22", "model23",
+        "model24", "model25", "model26", "model27", "model28", "model29",
+        "model30", "model31"};
 
     // std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/xic/xic2pKpi-model_final.json";
 
@@ -170,7 +172,7 @@ int main(int argc, char const *argv[])
 
         EvtThreeBodyDecays decayer;
 
-        std::cout << "Loaded JSON data: " << decayData.dump(1) << std::endl;
+        // std::cout << "Loaded JSON data: " << decayData.dump(1) << std::endl;
 
         auto model = decayer.createDecayModel(decayData);
 
@@ -255,6 +257,7 @@ int main(int argc, char const *argv[])
         // Annahme: s1_min, s1_max, s2_min, s2_max sind die Dalitz-Limits
         int nx = 200;
         int ny = 200;
+
         // Polarimetrie-Histogramme für jede Komponente und Betrag
         TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                   nx, s23_min, s23_max, ny, s13_min, s13_max);
