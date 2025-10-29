@@ -2,9 +2,9 @@
 
 # EvtGen und ROOT (ohne Pythia/CLHEP)
 EVTGEN_INCLUDE = /home/hvdsmagt/EvtGen/R02-02-03/include
-EVTGEN_LIB = /home/hvdsmagt/EvtGen/R02-02-03/lib
+EVTGEN_LIB = /home/hvdsmagt/EvtGen/R02-02-03/build/lib
 #EVTGEN_INCLUDE = /home/hvdsmagt/EvtGen/evtgen/include
-#EVTGEN_LIB = /home/hvdsmagt/EvtGen/evtgen/lib
+#EVTGEN_LIB = /home/hvdsmagt/EvtGen/evtgen/build/lib
 
 ROOT_INCLUDE = /snap/root-framework/954/usr/local/include
 ROOT_LIB = /snap/root-framework/954/usr/local/lib
@@ -28,6 +28,9 @@ LDFLAGS = -L$(EVTGEN_LIB) -lEvtGen -Wl,-rpath,$(EVTGEN_LIB) \
 lc_pol: lc_pol.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+lc_pol_newgrid: lc_pol_newgrid.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 xic_pol: xic_pol.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
@@ -40,8 +43,23 @@ xic_pol_single_model: xic_pol_single_model.cpp
 xic_pol_models: xic_pol_models.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+xic_pol_models_oldgrid: xic_pol_models_oldgrid.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+xic_component_intensities: xic_component_intensities.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+xic_model_uncertainties: xic_model_uncertainties.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+xic_pol_intensities: xic_pol_intensities.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 .PHONY: clean
 clean:
 	rm -f xic_pol mainXic2pKpi
 	rm -f xic_pol_old
 	rm -f xic_pol_single_model
+	rm -f xic_component_intensities
+	rm -f xic_model_uncertainties
+	rm -f xic_pol_intensities

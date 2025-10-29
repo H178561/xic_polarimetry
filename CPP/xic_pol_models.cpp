@@ -133,10 +133,10 @@ int main(int argc, char const *argv[])
 {
 
     std::vector<std::string> models = {
-        //"model0", "model1", "model2", "model3", "model4", "model5", "model6", "model7", "model8", "model9",
-        //"model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
-        //"model20",
-        //"model21", "model22", "model23",
+        "model0", "model1", "model2", "model3", "model4", "model5", "model6", "model7", "model8", "model9",
+        "model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
+        "model20",
+        "model21", "model22", "model23",
         "model24", "model25", "model26", "model27", "model28", "model29",
         "model30", "model31"};
 
@@ -276,19 +276,47 @@ int main(int argc, char const *argv[])
         TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "#Xi_{c}, I * #alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                        nx, s23_min, s23_max, ny, s13_min, s13_max);
 
+        // NEW GRID METHOD - Fixed grid like Julia with Kibble check
+        std::cout << "Using new grid method (fixed grid with Kibble check)..." << std::endl;
+        int valid_points = 0;
+        int total_grid_points = nx * ny;
+
         for (int i = 1; i <= hDalitz2->GetNbinsX(); ++i)
         {
             for (int j = 1; j <= hDalitz2->GetNbinsY(); ++j)
             {
                 double s23 = hDalitz2->GetXaxis()->GetBinCenter(i);
                 double s13 = hDalitz2->GetYaxis()->GetBinCenter(j);
-                MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
-                double s12 = sigma[2];
+                double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
+
+                // Kibble check (like in xic_component_intensities.cpp)
+                double m0_sq = mParent * mParent;
+                double m1_sq = mDaug1 * mDaug1;
+                double m2_sq = mDaug2 * mDaug2;
+                double m3_sq = mDaug3 * mDaug3;
+
+                double l1 = lambda(m0_sq, m1_sq, s23);
+                double l2 = lambda(m0_sq, m2_sq, s13);
+                double l3 = lambda(m0_sq, m3_sq, s12);
+                double kibble = lambda(l1, l2, l3);
+
+                // Inrange check
+                bool inrange = (s23 > s23_min) && (s23 < s23_max) &&
+                               (s13 > s13_min) && (s13 < s13_max);
+
+                // Skip if not physical
+                if (!(kibble < 0.0 && inrange))
+                {
+                    continue;
+                }
+
+                valid_points++;
+
                 MandelstamTuple sigma_calc = {s23, s13, s12};
                 int reference_frame = 1; // pK in rest frame of parent along z-axis
 
                 double intensity = model->intensity(sigma_calc, reference_frame);
-                if (intensity > 0 and intensity != std::nan(""))
+                if (intensity > 0 && !std::isnan(intensity))
                 {
                     hDalitz2->SetBinContent(i, j, intensity);
 
@@ -310,6 +338,9 @@ int main(int argc, char const *argv[])
                 }
             }
         }
+
+        std::cout << "Grid calculation complete: " << valid_points << " / " << total_grid_points
+                  << " valid points (" << (100.0 * valid_points / total_grid_points) << "%)" << std::endl;
 
         // plot Dalitz with points from list
 
