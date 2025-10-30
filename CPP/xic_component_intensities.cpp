@@ -81,7 +81,7 @@ int main(int argc, char const *argv[])
         }
 
         EvtThreeBodyDecays decayer;
-        auto model = decayer.createDecayModel(decayData);
+        auto model = decayer.createDecayModel(decayData, false);
 
         std::cout << "Decay model created successfully." << std::endl;
 

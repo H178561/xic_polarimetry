@@ -49,6 +49,9 @@ xic_pol_models_oldgrid: xic_pol_models_oldgrid.cpp
 xic_component_intensities: xic_component_intensities.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+xic_component_intensitie_test: xic_component_intensitie_test.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 xic_model_uncertainties: xic_model_uncertainties.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
