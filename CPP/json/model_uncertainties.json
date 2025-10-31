@@ -1,204 +1,204 @@
 {
   "components": [
     {
-      "max_abs_deviation": 4.372943993552324,
-      "max_deviation": 1.0270872884800113,
-      "mean_deviation": -0.7271510197745984,
-      "min_deviation": -4.372943993552324,
+      "max_abs_deviation": 4.076781917241666,
+      "max_deviation": 1.6209136269691768,
+      "mean_deviation": -0.1886225893424324,
+      "min_deviation": -4.076781917241666,
       "n_models": 31,
       "name": "D(1232)",
-      "reference_percentage": 17.226046616006535,
-      "rms_deviation": 1.174806642998592
+      "reference_percentage": 17.226231606566607,
+      "rms_deviation": 0.9899686058890056
     },
     {
-      "max_abs_deviation": 1.505730515362218,
-      "max_deviation": 0.45188956378705125,
-      "mean_deviation": -0.5064536021658875,
-      "min_deviation": -1.505730515362218,
+      "max_abs_deviation": 1.4357418347788067,
+      "max_deviation": 0.6156476019678578,
+      "mean_deviation": -0.3804533131067858,
+      "min_deviation": -1.4357418347788067,
       "n_models": 31,
       "name": "D(1600)",
-      "reference_percentage": 4.330723769074458,
-      "rms_deviation": 0.6279410926531899
+      "reference_percentage": 4.316037677363764,
+      "rms_deviation": 0.5403368276292269
     },
     {
-      "max_abs_deviation": 0.8085694557350047,
-      "max_deviation": 0.711629527812224,
-      "mean_deviation": -0.2204213509997498,
-      "min_deviation": -0.8085694557350047,
+      "max_abs_deviation": 0.842453235385296,
+      "max_deviation": 0.842453235385296,
+      "mean_deviation": -0.1195345669125548,
+      "min_deviation": -0.7183028377379972,
       "n_models": 31,
       "name": "D(1620)",
-      "reference_percentage": 3.3098787850509166,
-      "rms_deviation": 0.5116889905422416
+      "reference_percentage": 3.2974194720140746,
+      "rms_deviation": 0.4890843492016438
     },
     {
-      "max_abs_deviation": 0.5708871252111678,
-      "max_deviation": 0.23895652247343735,
-      "mean_deviation": -0.12950384569793427,
-      "min_deviation": -0.5708871252111678,
+      "max_abs_deviation": 0.5354426309066302,
+      "max_deviation": 0.3125051528217071,
+      "mean_deviation": -0.067369591720249,
+      "min_deviation": -0.5354426309066302,
       "n_models": 31,
       "name": "D(1700)",
-      "reference_percentage": 2.023619959065301,
-      "rms_deviation": 0.25552545999456205
+      "reference_percentage": 2.016218548573218,
+      "rms_deviation": 0.23802170504783424
     },
     {
-      "max_abs_deviation": 7.437274411332433,
-      "max_deviation": 5.789374678600833,
-      "mean_deviation": -0.9813996515702561,
-      "min_deviation": -7.437274411332433,
+      "max_abs_deviation": 7.1645934110149945,
+      "max_deviation": 6.525416693190818,
+      "mean_deviation": -0.4992666278929334,
+      "min_deviation": -7.1645934110149945,
       "n_models": 31,
       "name": "K(1430)",
-      "reference_percentage": 15.60731865105851,
-      "rms_deviation": 3.8648788953596025
+      "reference_percentage": 15.565100022199028,
+      "rms_deviation": 3.904858417531887
     },
     {
-      "max_abs_deviation": 3.1686787460145593,
-      "max_deviation": 3.1686787460145593,
-      "mean_deviation": -0.6724569697479056,
-      "min_deviation": -2.3367505237568107,
+      "max_abs_deviation": 3.50141161345013,
+      "max_deviation": 3.50141161345013,
+      "mean_deviation": -0.4512620202268443,
+      "min_deviation": -2.212035928651173,
       "n_models": 31,
       "name": "K(700)",
-      "reference_percentage": 7.426741829862142,
-      "rms_deviation": 1.6323715677965402
+      "reference_percentage": 7.40303011789666,
+      "rms_deviation": 1.5967497377908386
     },
     {
-      "max_abs_deviation": 7.397744518554159,
-      "max_deviation": -3.2071066351518915,
-      "mean_deviation": -5.14395916900212,
-      "min_deviation": -7.397744518554159,
+      "max_abs_deviation": 6.869492359352549,
+      "max_deviation": -2.3563149982911256,
+      "mean_deviation": -4.3456853204963695,
+      "min_deviation": -6.869492359352549,
       "n_models": 31,
       "name": "K(892)",
-      "reference_percentage": 28.817553247077278,
-      "rms_deviation": 5.308193144617367
+      "reference_percentage": 28.672107243618917,
+      "rms_deviation": 4.548149364443267
     },
     {
-      "max_abs_deviation": 2.1304348237058397,
-      "max_deviation": 2.1304348237058397,
-      "mean_deviation": -0.4346092602577546,
-      "min_deviation": -1.145406822585184,
+      "max_abs_deviation": 2.3034643323261306,
+      "max_deviation": 2.3034643323261306,
+      "mean_deviation": -0.3394260881028213,
+      "min_deviation": -1.067524653705728,
       "n_models": 31,
       "name": "K2(1430)",
-      "reference_percentage": 3.3463549071921888,
-      "rms_deviation": 0.8798509619681909
+      "reference_percentage": 3.3428048814722318,
+      "rms_deviation": 0.8580080560236562
     },
     {
-      "max_abs_deviation": 1.4093733382805027,
-      "max_deviation": 0.04791149510897075,
-      "mean_deviation": -0.578242972417986,
-      "min_deviation": -1.4093733382805027,
+      "max_abs_deviation": 1.36103550255546,
+      "max_deviation": 0.1519390164875225,
+      "mean_deviation": -0.492524853525937,
+      "min_deviation": -1.36103550255546,
       "n_models": 31,
       "name": "L(1405)",
-      "reference_percentage": 3.267616748080582,
-      "rms_deviation": 0.6581642656326491
+      "reference_percentage": 3.2771386015621102,
+      "rms_deviation": 0.5898778561321937
     },
     {
-      "max_abs_deviation": 0.5813236804503452,
-      "max_deviation": -0.059156025802348466,
-      "mean_deviation": -0.2010960777863936,
-      "min_deviation": -0.5813236804503452,
+      "max_abs_deviation": 0.5313515389390435,
+      "max_deviation": 0.024073938419293395,
+      "mean_deviation": -0.12060620147039557,
+      "min_deviation": -0.5313515389390435,
       "n_models": 31,
       "name": "L(1520)",
-      "reference_percentage": 2.6546588464898697,
-      "rms_deviation": 0.2189551996644743
+      "reference_percentage": 2.6437567210615516,
+      "rms_deviation": 0.1516035584466546
     },
     {
-      "max_abs_deviation": 1.6566120771041608,
-      "max_deviation": 1.6566120771041608,
-      "mean_deviation": 0.36631639396918425,
-      "min_deviation": -0.3832930979574114,
+      "max_abs_deviation": 1.7699726381550343,
+      "max_deviation": 1.7699726381550343,
+      "mean_deviation": 0.440558196880212,
+      "min_deviation": -0.3304717135058286,
       "n_models": 31,
       "name": "L(1600)",
-      "reference_percentage": 1.9600207042317983,
-      "rms_deviation": 0.646069996747213
+      "reference_percentage": 1.9521294864508074,
+      "rms_deviation": 0.7034782141123734
     },
     {
-      "max_abs_deviation": 5.5440433060007,
-      "max_deviation": 5.5440433060007,
-      "mean_deviation": 4.41460420442913,
-      "min_deviation": -0.21935868403316494,
+      "max_abs_deviation": 4.66790240026814,
+      "max_deviation": 4.66790240026814,
+      "mean_deviation": 3.741317816735847,
+      "min_deviation": -0.10892953473525546,
       "n_models": 31,
       "name": "L(1670)",
-      "reference_percentage": 3.778013002619768,
-      "rms_deviation": 4.531632855549139
+      "reference_percentage": 3.0178388760464325,
+      "rms_deviation": 3.8372721624297603
     },
     {
-      "max_abs_deviation": 6.665728886933545,
-      "max_deviation": 6.665728886933545,
-      "mean_deviation": 0.14864256257408484,
-      "min_deviation": -0.350414063342082,
+      "max_abs_deviation": 6.829054537555916,
+      "max_deviation": 6.829054537555916,
+      "mean_deviation": 0.20114949232023285,
+      "min_deviation": -0.31007829360290073,
       "n_models": 31,
       "name": "L(1690)",
-      "reference_percentage": 1.549532175736674,
-      "rms_deviation": 1.2083221492239986
+      "reference_percentage": 1.5436553142678153,
+      "rms_deviation": 1.236302941989926
     },
     {
-      "max_abs_deviation": 1.9911429882752487,
-      "max_deviation": 1.9911429882752487,
-      "mean_deviation": 0.37977243165773544,
-      "min_deviation": -0.7407442375242443,
+      "max_abs_deviation": 2.1245982910145473,
+      "max_deviation": 2.1245982910145473,
+      "mean_deviation": 0.46445575789143184,
+      "min_deviation": -0.7028126465329971,
       "n_models": 31,
       "name": "L(1710)",
-      "reference_percentage": 2.266043005600323,
-      "rms_deviation": 0.770462390862508
+      "reference_percentage": 2.25711376915653,
+      "rms_deviation": 0.8322983817002388
     },
     {
-      "max_abs_deviation": 1.3656061046923709,
-      "max_deviation": -0.09190205805240681,
-      "mean_deviation": -0.9347060679130068,
-      "min_deviation": -1.3656061046923709,
+      "max_abs_deviation": 1.3560114495911786,
+      "max_deviation": -0.059142081493599674,
+      "mean_deviation": -0.9132221905085632,
+      "min_deviation": -1.3560114495911786,
       "n_models": 30,
       "name": "L(1800)",
-      "reference_percentage": 1.486585243176642,
-      "rms_deviation": 0.9630053185235449
+      "reference_percentage": 1.480703877842525,
+      "rms_deviation": 0.9435149625408387
     },
     {
-      "max_abs_deviation": 1.3424631727531533,
-      "max_deviation": 1.3424631727531533,
-      "mean_deviation": 0.301130478382092,
-      "min_deviation": -0.32230806421158875,
+      "max_abs_deviation": 1.4295885333716962,
+      "max_deviation": 1.4295885333716962,
+      "mean_deviation": 0.3530080267953855,
+      "min_deviation": -0.28681130016295886,
       "n_models": 31,
       "name": "L(1810)",
-      "reference_percentage": 1.334689693569618,
-      "rms_deviation": 0.4627182599269898
+      "reference_percentage": 1.3291056088840796,
+      "rms_deviation": 0.5055314520319903
     },
     {
-      "max_abs_deviation": 0.2038383396799579,
-      "max_deviation": 0.09349516183317841,
-      "mean_deviation": -0.06412016012226576,
-      "min_deviation": -0.2038383396799579,
+      "max_abs_deviation": 0.18855684803425243,
+      "max_deviation": 0.12288119110804419,
+      "mean_deviation": -0.03903196832755842,
+      "min_deviation": -0.18855684803425243,
       "n_models": 31,
       "name": "L(1820)",
-      "reference_percentage": 0.8278501231622193,
-      "rms_deviation": 0.09223329244944493
+      "reference_percentage": 0.8239138168419169,
+      "rms_deviation": 0.07884016742936761
     },
     {
-      "max_abs_deviation": 0.10137764723989096,
-      "max_deviation": 0.10137764723989096,
-      "mean_deviation": 0.002762923918171964,
-      "min_deviation": -0.06341206010236669,
+      "max_abs_deviation": 0.1106900427672883,
+      "max_deviation": 0.1106900427672883,
+      "mean_deviation": 0.009520501870873508,
+      "min_deviation": -0.05840061276310329,
       "n_models": 31,
       "name": "L(1830)",
-      "reference_percentage": 0.20551645838174692,
-      "rms_deviation": 0.03938390824703257
+      "reference_percentage": 0.20454918167460337,
+      "rms_deviation": 0.0415705316569329
     },
     {
-      "max_abs_deviation": 0.1930077535441065,
-      "max_deviation": 0.1930077535441065,
-      "mean_deviation": 0.024167558954720572,
-      "min_deviation": -0.11712788202000876,
+      "max_abs_deviation": 0.20563220230771123,
+      "max_deviation": 0.20563220230771123,
+      "mean_deviation": 0.031054726149116182,
+      "min_deviation": -0.11443012470531937,
       "n_models": 30,
       "name": "L(1890)",
-      "reference_percentage": 0.18772668792154507,
-      "rms_deviation": 0.07886524183933617
+      "reference_percentage": 0.1871620376609595,
+      "rms_deviation": 0.08354099109849718
     },
     {
-      "max_abs_deviation": 1.9972789263927178,
-      "max_deviation": -0.07381062283931517,
-      "mean_deviation": -1.0107426914918654,
-      "min_deviation": -1.9972789263927178,
+      "max_abs_deviation": 1.8140157583852066,
+      "max_deviation": 0.16119669836505857,
+      "mean_deviation": -0.799257183636492,
+      "min_deviation": -1.8140157583852066,
       "n_models": 31,
       "name": "L(2000)",
-      "reference_percentage": 7.410465228822972,
-      "rms_deviation": 1.1593919806560502
+      "reference_percentage": 7.385827182203947,
+      "rms_deviation": 0.9930718171711389
     }
   ]
 }

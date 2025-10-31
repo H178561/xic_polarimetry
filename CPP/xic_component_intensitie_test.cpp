@@ -43,17 +43,19 @@ int main(int argc, char const *argv[])
 
     std::vector<std::string> models = {
         //"model0",
-        "model1",
+        //"model1",
         //"model2", "model3", "model4", "model5",
         //"model6", "model7", "model8",
         //"model9",
         //"model10",
         //"model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
         //"model20", //, "model21",
-        //"model22", "model23",
+        //"model22",
+        //"model23",
         //"model24", "model25", "model26",
         //"model27", // noz quite correct
-        //"model28", "model29",
+        //"model28",
+        "model29",
         //"model30",
         //"model31"
     };
@@ -107,57 +109,63 @@ int main(int argc, char const *argv[])
         }
 
         // testing point σ1 = 1.4, σ2 = 3.2, σ3 = 2.6342792752122977)
-        MandelstamTuple test_point = {1.4, 3.2, 2.6342792752122977};
-        double test_intensity = model->intensity(test_point, 1);
-        Tensor4Dcomp test_amplitudes = model->amplitude4d(test_point, 1);
-        std::cout << "Test point intensity at (1.4, 3.2, 2.6342792752122977): " << test_intensity << std::endl;
-        std::cout << "Test point amplitudes: ";
-
-        std::cout << "Amplitude tensor:" << std::endl;
-        for (int i = 0; i < test_amplitudes.size(); ++i)
+        MandelstamTuple test_point1 = {1.4, 3.2, 2.6342792752122977};
+        MandelstamTuple test_point2 = {2.0, 2.5, 2.7342792752122977};
+        std::array<MandelstamTuple, 2> test_points = {test_point1, test_point2};
+        for (const auto &test_point : test_points)
         {
-            for (int j = 0; j < test_amplitudes[0].size(); ++j)
+            double test_intensity = model->intensity(test_point, 1);
+            Tensor4Dcomp test_amplitudes = model->amplitude4d(test_point, 1);
+            std::cout << "Test point intensity at (" << test_point[0] << ", " << test_point[1] << ", " << test_point[2] << "): " << test_intensity << std::endl;
+            std::cout << "Test point amplitudes: ";
+
+            std::cout << "Amplitude tensor:" << std::endl;
+            for (int i = 0; i < test_amplitudes.size(); ++i)
             {
-                for (int k = 0; k < test_amplitudes[0][0].size(); ++k)
+                for (int j = 0; j < test_amplitudes[0].size(); ++j)
                 {
-                    for (int z = 0; z < test_amplitudes[0][0][0].size(); ++z)
+                    for (int k = 0; k < test_amplitudes[0][0].size(); ++k)
                     {
-                        std::cout << i << j << k << z << test_amplitudes[i][j][k][z] << "\t";
+                        for (int z = 0; z < test_amplitudes[0][0][0].size(); ++z)
+                        {
+                            std::cout << i << j << k << z << test_amplitudes[i][j][k][z] << "\t";
+                        }
                     }
+                    std::cout << "\n";
                 }
-                std::cout << "\n";
             }
-        }
-        // Component intensities at test point - group by unique names
-        const auto &resonance_names_test = model->names();
-        auto component_intensities_test = model->component_intensities(test_point, 1);
 
-        // Group by unique names (like Julia does)
-        std::map<std::string, double> grouped_intensities;
-        for (size_t i = 0; i < resonance_names_test.size(); ++i)
-        {
-            if (i < component_intensities_test.size())
+            // Component intensities at test point - group by unique names
+            const auto &resonance_names_test = model->names();
+            auto component_intensities_test = model->component_intensities(test_point, 1);
+
+            // Group by unique names (like Julia does)
+            std::map<std::string, double> grouped_intensities;
+            for (size_t i = 0; i < resonance_names_test.size(); ++i)
             {
-                grouped_intensities[resonance_names_test[i]] += component_intensities_test[i];
+                if (i < component_intensities_test.size())
+                {
+                    grouped_intensities[resonance_names_test[i]] += component_intensities_test[i];
+                }
             }
+
+            // Print grouped results (sorted by name like Julia)
+            std::cout << "\nComponent intensities at test point (grouped by name):" << std::endl;
+            std::cout << std::string(50, '-') << std::endl;
+            std::printf("%-25s | %20s\n", "Resonance", "Intensity");
+            std::cout << std::string(50, '-') << std::endl;
+
+            double intensitysum = 0.0;
+            for (const auto &entry : grouped_intensities)
+            {
+                std::printf("%-25s | %20.6f\n", entry.first.c_str(), entry.second);
+                intensitysum += entry.second;
+            }
+
+            std::cout << std::string(50, '-') << std::endl;
+            std::printf("%-25s | %20.6f\n", "Total", intensitysum);
+            std::cout << std::string(50, '-') << std::endl;
         }
-
-        // Print grouped results (sorted by name like Julia)
-        std::cout << "\nComponent intensities at test point (grouped by name):" << std::endl;
-        std::cout << std::string(50, '-') << std::endl;
-        std::printf("%-25s | %20s\n", "Resonance", "Intensity");
-        std::cout << std::string(50, '-') << std::endl;
-
-        double intensitysum = 0.0;
-        for (const auto &entry : grouped_intensities)
-        {
-            std::printf("%-25s | %20.6f\n", entry.first.c_str(), entry.second);
-            intensitysum += entry.second;
-        }
-
-        std::cout << std::string(50, '-') << std::endl;
-        std::printf("%-25s | %20.6f\n", "Total", intensitysum);
-        std::cout << std::string(50, '-') << std::endl;
 
         auto final_state = decDescription["kinematics"]["final_state"];
         auto initial_state = decDescription["kinematics"]["initial_state"];
@@ -236,8 +244,8 @@ int main(int argc, char const *argv[])
                 // Calculate intensities
                 double total_intensity = model->intensity(mandelstam_calc, 1);
 
-                // Skip if intensity is invalid
-                if (std::isnan(total_intensity) || total_intensity <= 0)
+                // Skip if intensity is invalid (only NaN, keep zeros like Julia)
+                if (std::isnan(total_intensity))
                 {
                     continue;
                 }

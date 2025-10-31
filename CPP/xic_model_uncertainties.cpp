@@ -75,11 +75,14 @@ int main(int argc, char const *argv[])
         all_models.push_back(model);
     }
 
-    // Sort models by name to ensure model0 is first
+    // Sort models by numeric value (not alphabetically)
     std::sort(all_models.begin(), all_models.end(),
               [](const ModelData &a, const ModelData &b)
               {
-                  return a.model_name < b.model_name;
+                  // Extract number from "modelX" string
+                  int num_a = std::stoi(a.model_name.substr(5)); // Skip "model"
+                  int num_b = std::stoi(b.model_name.substr(5));
+                  return num_a < num_b;
               });
 
     if (all_models.empty())
@@ -237,7 +240,45 @@ int main(int argc, char const *argv[])
     std::cout << "Model uncertainties saved to: " << output_filename << std::endl;
     std::cout << "========================================" << std::endl;
 
-    // Map model names to descriptions for proper lookup
+    /*
+    # list of models
+    list = [
+        #"Default amplitude model",
+        #"Alternative model 1 - Delta resonances with free mass and width",
+        #"Alternative model 2 - K(700) Relativistic BW",
+        #"Alternative model 3 - K(700) with free mass and width",
+        #"Alternative model 4 - K(1430) Relativistic BW",
+        #"Alternative model 5 - K(1430) with free mass and width",
+        #"Alternative model 6 - Both K(700) and K(1430) Relativistic BW",
+        #"Alternative model 7 - Both K(700) and K(1430) with free mass and width",
+        #"Alternative model 8 - K(700) Relativistic BW with free mass and width",
+        #"Alternative model 9 - Both K(700) and K(1430) Relativistic BW with free mass and width",
+        #"Alternative model 10 - L(1800) resonance removed",
+        #"Alternative model 11 - L(1890) resonance removed",
+        #"Alternative model 12 - K(1430) m=1370 MeV, Γ=180 MeV",
+        #"Alternative model 13 - K(1430) m=1370 MeV, Γ=360 MeV",
+        #"Alternative model 14 - K(1430) m=1430 MeV, Γ=180 MeV",
+        #"Alternative model 12 - K(1430) m=1370 MeV, Γ=180 MeV",
+        #"Alternative model 15 - K(1430) m=1430 MeV, Γ=360 MeV",
+        #"Alternative model 16 - Multiple K mass variations 1",
+        #"Alternative model 17 - Multiple K mass variations 2",
+        #"Alternative model 18 - Multiple K mass variations 3",
+        #"Alternative model 19 - Multiple K mass variations 4",
+        #"Alternative model 20 - L(1405) free Flatte widths",
+        #"Alternative model 21 - L(1600) with free mass and width",
+        "Alternative model 22 - L(1710) with free mass and width",
+        #"Alternative model 23 - L(1800) contribution added with free mass and width",
+        #"Alternative model 24 - L(1830) contribution added with free width",
+        #"Alternative model 25 - L(1890) with free mass and width",
+        #"Alternative model 26 - L(2000) with free mass and width",
+        #"Alternative model 27 - L(2100) contribution added with PDG values",
+        #"Alternative model 28 - L(2110) contribution added with PDG values",
+        #"Alternative model 29 - S(1670) contribution added with PDG values",
+        #"Alternative model 30 - S(1775) contribution added with PDG values",
+        #"Alternative model 31 - Free radial parameter rXic"
+    ]*/
+
+    // Map model names to descriptions (matching LaTeX file order)
     std::map<std::string, std::string> model_descriptions = {
         {"model0", "Default amplitude model"},
         {"model1", "Delta resonances with free mass and width"},
@@ -350,13 +391,13 @@ int main(int argc, char const *argv[])
         latex_file << "$$\n\n";
 
         // Add model descriptions as LaTeX comments
-        latex_file << "% Model descriptions:\n";
+        latex_file << "Model descriptions:\n";
         for (size_t i = 1; i < all_models.size(); i++)
         {
             auto desc_it = model_descriptions.find(all_models[i].model_name);
             if (desc_it != model_descriptions.end())
             {
-                latex_file << "% - **" << i << "**: " << desc_it->second << "\n";
+                latex_file << "- **" << i << "**: " << desc_it->second << "\n";
             }
         }
 
@@ -454,7 +495,7 @@ int main(int argc, char const *argv[])
                 std::cout << "  No LHCb value for: " << comp.name << std::endl;
             }
 
-            summary_file << " \\\\\n";
+            summary_file << " \\\\[0.3em]\n";
         }
 
         summary_file << "\\end{array}\n";

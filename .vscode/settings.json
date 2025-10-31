@@ -114,7 +114,9 @@
     "typeinfo": "cpp",
     "valarray": "cpp",
     "variant": "cpp",
-    "div_root.C": "cpp"
+    "div_root.C": "cpp",
+    "div_root copy.C": "cpp",
+    "div_root_ind.C": "cpp"
   },
   "files.eol": "\n",
   "github-actions.workflows.pinned.workflows": [".github/workflows/ci.yml"],

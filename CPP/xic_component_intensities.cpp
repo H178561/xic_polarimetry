@@ -185,8 +185,8 @@ int main(int argc, char const *argv[])
         std::vector<double> total_intensities;
 
         // Number of sampling points (like Julia)
-        int N1 = 200;
-        int N2 = 200;
+        int N1 = 300;
+        int N2 = 300;
         int total_points = 0;
         int n_total = N1 * N2; // Julia uses range(..., length=N) which creates N points, not N+1
 
@@ -304,9 +304,8 @@ int main(int argc, char const *argv[])
                 continue;
             }
 
-            // Calculate mean like in EvtGen: sum(intensities) / allmodelintensities.size()
-            // NOT intensities.size(), because some points might be missing for this resonance
-            double mean = std::accumulate(intensities.begin(), intensities.end(), 0.0) / total_intensities.size();
+            // Calculate mean: sum of all component intensities divided by number of valid points
+            double mean = std::accumulate(intensities.begin(), intensities.end(), 0.0) / intensities.size();
 
             // Calculate variance
             double variance = 0.0;
@@ -316,8 +315,8 @@ int main(int argc, char const *argv[])
             }
             variance /= intensities.size();
 
-            // Calculate standard error like in EvtGen: sqrt(variance / allmodelintensities.size())
-            double stddev = std::sqrt(variance / total_intensities.size());
+            // Calculate standard error of the mean: SE = sigma / sqrt(N)
+            double stddev = std::sqrt(variance / intensities.size());
 
             // Store results
             ComponentIntensityResult comp_result;
