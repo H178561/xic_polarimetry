@@ -28,13 +28,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: prefix-dev/setup-pixi@v0.9.0
+      - uses: prefix-dev/setup-pixi@v0.9.2
         with:
           cache: true
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - name: Build documentation without running notebooks
         run: pixi run doc
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: ${{ always() }}
         with:
           name: docs-fast-html
@@ -46,16 +46,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: prefix-dev/setup-pixi@v0.9.0
+      - uses: prefix-dev/setup-pixi@v0.9.2
         with:
           cache: true
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - name: Install LaTeX dependencies
         run: |-
           sudo apt-get update -y
           sudo apt-get install -y inkscape latexmk make texlive-fonts-extra texlive-xetex xindy
       - run: pixi run pdf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: ${{ always() }}
         with:
           name: docs-fast-pdf
@@ -67,10 +67,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: prefix-dev/setup-pixi@v0.9.0
+      - uses: prefix-dev/setup-pixi@v0.9.2
         with:
           cache: true
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - name: Check external links with Sphinx linkcheck
         run: pixi run linkcheck
 
@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: prefix-dev/setup-pixi@v0.9.0
+      - uses: prefix-dev/setup-pixi@v0.9.2
         with:
           cache: true
       - run: |
@@ -129,7 +129,7 @@ jobs:
             ./docs/_static/images
             ./docs/appendix/export
             ./docs/appendix/exported_intensity_model.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           include-hidden-files: true
           name: docs
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: prefix-dev/setup-pixi@v0.9.0
+      - uses: prefix-dev/setup-pixi@v0.9.2
         with:
           cache: true
       - name: Fetch Julia cache
@@ -157,7 +157,7 @@ jobs:
             ./julia-*/
             ~/.julia/
       - run: pixi run pluto-server
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: docs-julia
           path: docs/julia
@@ -170,15 +170,15 @@ jobs:
       - pluto
     steps:
       - uses: actions/checkout@v5
-      - uses: prefix-dev/setup-pixi@v0.9.0
+      - uses: prefix-dev/setup-pixi@v0.9.2
         with:
           cache: true
-      - uses: astral-sh/setup-uv@v6
-      - uses: actions/download-artifact@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v6
         with:
           name: docs
           path: docs
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           name: docs-julia
           path: docs/julia
@@ -197,7 +197,7 @@ jobs:
       - combine-builds
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           name: github-pages
       - name: Extract artifact
