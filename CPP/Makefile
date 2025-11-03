@@ -1,22 +1,23 @@
 
 
 # EvtGen und ROOT (ohne Pythia/CLHEP)
-EVTGEN_INCLUDE = /home/hvdsmagt/EvtGen/R02-02-03/include
-EVTGEN_LIB = /home/hvdsmagt/EvtGen/R02-02-03/build/lib
+#EVTGEN_INCLUDE = /home/hvdsmagt/EvtGen/R02-02-03/include
+#EVTGEN_LIB = /home/hvdsmagt/EvtGen/R02-02-03/build/lib
 #EVTGEN_INCLUDE = /home/hvdsmagt/EvtGen/evtgen/include
 #EVTGEN_LIB = /home/hvdsmagt/EvtGen/evtgen/build/lib
 
-ROOT_INCLUDE = /snap/root-framework/954/usr/local/include
-ROOT_LIB = /snap/root-framework/954/usr/local/lib
+#ROOT_INCLUDE = /snap/root-framework/954/usr/local/include
+#ROOT_LIB = /snap/root-framework/954/usr/local/lib
+#THREEBODYDECAYS_INCLUDE = /home/hvdsmagt/EvtGen/R02-02-03/src/EvtGenModels/ThreeBodyDecays/include
+
 
 # EvtGen und ROOT (ohne Pythia/CLHEP) for mac
-#EVTGEN_INCLUDE = /Users/henryvandersmagt/Master/EvtGen/realrepo/evtgen/include
-#EVTGEN_LIB = /Users/henryvandersmagt/Master/EvtGen/realrepo/evtgen/build/lib
-#ROOT_INCLUDE = /usr/local/Cellar/root/6.34.08/include/root
-#ROOT_LIB = /usr/local/Cellar/root/6.34.08/lib/root
+EVTGEN_INCLUDE = /Users/henryvandersmagt/Master/EvtGen/realrepo/evtgen/include
+EVTGEN_LIB = /Users/henryvandersmagt/Master/EvtGen/realrepo/evtgen/build/lib
+ROOT_INCLUDE = /usr/local/Cellar/root/6.34.08/include/root
+ROOT_LIB = /usr/local/Cellar/root/6.34.08/lib/root
 
-THREEBODYDECAYS_INCLUDE = /home/hvdsmagt/EvtGen/R02-02-03/src/EvtGenModels/ThreeBodyDecays/include
-#THREEBODYDECAYS_INCLUDE = /Users/henryvandersmagt/Master/ThreeBodyDecays/include
+THREEBODYDECAYS_INCLUDE = /Users/henryvandersmagt/Master/ThreeBodyDecays/include
 CXX = g++
 CXXFLAGS = -std=c++17 -O2 -I$(EVTGEN_INCLUDE) -I$(ROOT_INCLUDE) -I$(THREEBODYDECAYS_INCLUDE)
 #LDFLAGS = -L$(EVTGEN_LIB) -lEvtGen -lEvtGenExternal -lHepMC3 -Wl,-rpath,$(EVTGEN_LIB)
