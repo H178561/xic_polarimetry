@@ -116,7 +116,9 @@
     "variant": "cpp",
     "div_root.C": "cpp",
     "div_root copy.C": "cpp",
-    "div_root_ind.C": "cpp"
+    "div_root_ind.C": "cpp",
+    "alpha_sum.C": "cpp",
+    "xic_plot.C": "cpp"
   },
   "files.eol": "\n",
   "github-actions.workflows.pinned.workflows": [".github/workflows/ci.yml"],

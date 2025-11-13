@@ -111,8 +111,8 @@ std::array<double, 3> compute_polarimetry(
                 // Use reference_subsystem like in Python
                 std::vector<int> hels_A = {helicity_to_index(helicities[l1]), 0, 0, helicity_to_index(helicities[l0])};
                 std::vector<int> hels_Ap = {helicity_to_index(helicities[l1]), 0, 0, helicity_to_index(helicities[l0p])};
-                auto A = model->amplitude(mandelstam, hels_A, reference_subsystem, ref);
-                auto Ap = model->amplitude(mandelstam, hels_Ap, reference_subsystem, ref);
+                auto A = model->amplitude(mandelstam, hels_A, reference_subsystem);
+                auto Ap = model->amplitude(mandelstam, hels_Ap, reference_subsystem);
                 // Correct index mapping: l0/l0p are now correctly mapped via helicity_to_index
                 for (int i = 0; i < 3; ++i)
                 {
@@ -122,7 +122,7 @@ std::array<double, 3> compute_polarimetry(
             }
         }
     }
-    denominator = model->intensity(mandelstam, reference_subsystem, ref);
+    denominator = model->intensity(mandelstam, reference_subsystem);
     std::array<double, 3> alpha;
     for (int i = 0; i < 3; ++i)
     {
@@ -421,7 +421,7 @@ int main(int argc, char const *argv[])
     cIalpha->SaveAs("Plots/Lc/polarimetry_Ialpha_lc.png");
 
     // Canvas für Betrag
-    TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 800, 600);
+    TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 800, 800);
     hAlphaAbs->Draw("COLZ");
     hAlphaAbs->SetTitle("L_{c} |#alpha_{x}|, Z: |#alpha_{z}|");
     cAbs->SaveAs("Plots/Lc/polarimetry_abs_lc.png");
