@@ -185,8 +185,8 @@ int main(int argc, char const *argv[])
         std::vector<double> total_intensities;
 
         // Number of sampling points (like Julia)
-        int N1 = 300;
-        int N2 = 300;
+        int N1 = 200;
+        int N2 = 200;
         int total_points = 0;
         int n_total = N1 * N2; // Julia uses range(..., length=N) which creates N points, not N+1
 
@@ -315,8 +315,9 @@ int main(int argc, char const *argv[])
             }
             variance /= intensities.size();
 
-            // Calculate standard error of the mean: SE = sigma / sqrt(N)
-            double stddev = std::sqrt(variance / intensities.size());
+            // Calculate standard deviation (matching Python bootstrap method)
+            // This is sqrt(variance) = sqrt(sum((x - mean)^2) / N)
+            double stddev = std::sqrt(variance);
 
             // Store results
             ComponentIntensityResult comp_result;

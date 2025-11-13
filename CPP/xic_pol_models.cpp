@@ -109,8 +109,8 @@ std::array<double, 3> compute_polarimetry(
                 // Use reference_subsystem like in Python
                 std::vector<int> hels_A = {helicity_to_index(helicities[l1]), 0, 0, helicity_to_index(helicities[l0])};
                 std::vector<int> hels_Ap = {helicity_to_index(helicities[l1]), 0, 0, helicity_to_index(helicities[l0p])};
-                auto A = model->amplitude(mandelstam, hels_A, reference_subsystem, ref);
-                auto Ap = model->amplitude(mandelstam, hels_Ap, reference_subsystem, ref);
+                auto A = model->amplitude(mandelstam, hels_A, reference_subsystem);
+                auto Ap = model->amplitude(mandelstam, hels_Ap, reference_subsystem);
                 // Correct index mapping: l0/l0p are now correctly mapped via helicity_to_index
                 for (int i = 0; i < 3; ++i)
                 {
@@ -120,7 +120,7 @@ std::array<double, 3> compute_polarimetry(
             }
         }
     }
-    denominator = model->intensity(mandelstam, reference_subsystem, ref);
+    denominator = model->intensity(mandelstam, reference_subsystem);
     std::array<double, 3> alpha;
     for (int i = 0; i < 3; ++i)
     {
@@ -133,10 +133,10 @@ int main(int argc, char const *argv[])
 {
 
     std::vector<std::string> models = {
-        "model0", "model1", "model2", "model3", "model4", "model5", "model6", "model7", "model8", "model9",
-        "model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
-        "model20",
-        "model21", "model22", "model23",
+        //"model0", "model1", "model2", "model3", "model4", "model5", "model6", "model7", "model8", "model9",
+        //"model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
+        //"model20",
+        //"model21", "model22", "model23",
         "model24", "model25", "model26", "model27", "model28", "model29",
         "model30", "model31"};
 
@@ -174,7 +174,7 @@ int main(int argc, char const *argv[])
 
         // std::cout << "Loaded JSON data: " << decayData.dump(1) << std::endl;
 
-        auto model = decayer.createDecayModel(decayData);
+        auto model = decayer.createDecayModel(decayData, false);
 
         std::cout << "Decay model created successfully." << std::endl;
 

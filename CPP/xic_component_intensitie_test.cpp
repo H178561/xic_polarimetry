@@ -48,14 +48,17 @@ int main(int argc, char const *argv[])
         //"model6", "model7", "model8",
         //"model9",
         //"model10",
-        //"model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
+        //"model11",
+        "model12",
+        //"model13", "model14", "model15", "model16", "model17", "model18", "model19",
         //"model20", //, "model21",
         //"model22",
         //"model23",
-        //"model24", "model25", "model26",
+        //"model24", "model25",
+        //"model26",
         //"model27", // noz quite correct
         //"model28",
-        "model29",
+        //"model29",
         //"model30",
         //"model31"
     };
@@ -93,7 +96,7 @@ int main(int argc, char const *argv[])
         }
 
         EvtThreeBodyDecays decayer;
-        auto model = decayer.createDecayModel(decayData);
+        auto model = decayer.createDecayModel(decayData, false);
 
         std::cout << "Decay model created successfully." << std::endl;
 

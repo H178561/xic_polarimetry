@@ -16,7 +16,10 @@ ROOT_LIB = /snap/root-framework/954/usr/local/lib
 #ROOT_LIB = /usr/local/Cellar/root/6.34.08/lib/root
 
 THREEBODYDECAYS_INCLUDE = /home/hvdsmagt/EvtGen/R02-02-03/src/EvtGenModels/ThreeBodyDecays/include
+#THREEBODYDECAYS_INCLUDE = /home/hvdsmagt/EvtGen/evtgen/EvtGenBase/ThreeBodyDecays/include
+
 #THREEBODYDECAYS_INCLUDE = /Users/henryvandersmagt/Master/ThreeBodyDecays/include
+
 CXX = g++
 CXXFLAGS = -std=c++17 -O2 -I$(EVTGEN_INCLUDE) -I$(ROOT_INCLUDE) -I$(THREEBODYDECAYS_INCLUDE)
 #LDFLAGS = -L$(EVTGEN_LIB) -lEvtGen -lEvtGenExternal -lHepMC3 -Wl,-rpath,$(EVTGEN_LIB)
@@ -52,10 +55,22 @@ xic_component_intensities: xic_component_intensities.cpp
 xic_component_intensitie_test: xic_component_intensitie_test.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+xic_component_intensities_stat: stat_uncertainty/xic_component_intensities_stat.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 xic_model_uncertainties: xic_model_uncertainties.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+xic_model_uncertainties_stat: stat_uncertainty/xic_model_uncertainties_stat.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 xic_pol_intensities: xic_pol_intensities.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+lc_alpha_sum: lc_alpha_sum.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+xic_pol_stat: xic_pol_stat.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
 .PHONY: clean
@@ -64,5 +79,7 @@ clean:
 	rm -f xic_pol_old
 	rm -f xic_pol_single_model
 	rm -f xic_component_intensities
+	rm -f xic_component_intensitie_test
 	rm -f xic_model_uncertainties
 	rm -f xic_pol_intensities
+	rm -f $(EVTGEN_THREEBODY_OBJ)

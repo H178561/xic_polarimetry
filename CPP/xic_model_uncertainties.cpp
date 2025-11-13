@@ -112,6 +112,118 @@ int main(int argc, char const *argv[])
         reference_components[comp.name] = percentage;
     }
 
+    // ========================================
+    // Load statistical samples for statistical uncertainty
+    // ========================================
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Loading Statistical Samples..." << std::endl;
+    std::cout << "========================================" << std::endl;
+
+    std::string stat_input_filename = "json/stat_json/component_intensities_results_stat.json";
+    std::ifstream stat_input_file(stat_input_filename);
+
+    std::map<std::string, double> statistical_uncertainties;
+
+    if (!stat_input_file)
+    {
+        std::cerr << "Warning: Could not open " << stat_input_filename << std::endl;
+        std::cerr << "Statistical uncertainties will not be calculated." << std::endl;
+        std::cerr << "Run xic_component_intensities_stat to generate statistical samples." << std::endl;
+    }
+    else
+    {
+        json stat_data;
+        try
+        {
+            stat_input_file >> stat_data;
+            std::cout << "Loaded statistical samples from " << stat_input_filename << std::endl;
+
+            // Parse all statistical samples
+            std::vector<ModelData> stat_samples;
+            for (auto &[key, value] : stat_data.items())
+            {
+                ModelData model;
+                model.model_name = value["model_name"];
+                model.total_intensity_mean = value["total_intensity_mean"];
+                model.total_intensity_stddev = value["total_intensity_stddev"];
+
+                for (const auto &comp : value["components"])
+                {
+                    ComponentData comp_data;
+                    comp_data.name = comp["name"];
+                    comp_data.mean = comp["mean"];
+                    comp_data.stddev = comp["stddev"];
+                    comp_data.n_points = comp["n_points"];
+                    model.components.push_back(comp_data);
+                }
+
+                stat_samples.push_back(model);
+            }
+
+            std::cout << "Number of statistical samples: " << stat_samples.size() << std::endl;
+
+            // Calculate deviations from reference model for each sample
+            std::map<std::string, std::vector<double>> stat_deviations;
+
+            // Initialize
+            for (const auto &comp : reference_model.components)
+            {
+                stat_deviations[comp.name] = std::vector<double>();
+            }
+
+            // Calculate deviations for each sample
+            for (const auto &sample : stat_samples)
+            {
+                for (const auto &comp : sample.components)
+                {
+                    double sample_percentage = (comp.mean / sample.total_intensity_mean) * 100.0;
+                    double reference_percentage = reference_components[comp.name];
+                    double deviation = sample_percentage - reference_percentage;
+                    stat_deviations[comp.name].push_back(deviation);
+                }
+            }
+
+            // Calculate standard deviation as statistical uncertainty
+            for (const auto &comp : reference_model.components)
+            {
+                const auto &deviations = stat_deviations[comp.name];
+
+                if (deviations.empty())
+                {
+                    statistical_uncertainties[comp.name] = 0.0;
+                    continue;
+                }
+
+                // Calculate mean deviation
+                double mean_deviation = 0.0;
+                for (const auto &dev : deviations)
+                {
+                    mean_deviation += dev;
+                }
+                mean_deviation /= deviations.size();
+
+                // Calculate standard deviation
+                double std_deviation = 0.0;
+                for (const auto &dev : deviations)
+                {
+                    std_deviation += (dev - mean_deviation) * (dev - mean_deviation);
+                }
+                std_deviation = std::sqrt(std_deviation / (deviations.size() - 1)); // Sample std deviation
+
+                statistical_uncertainties[comp.name] = std_deviation;
+
+                std::cout << comp.name << ": Statistical uncertainty = " << std_deviation << " %" << std::endl;
+            }
+
+            std::cout << "Statistical uncertainties calculated successfully." << std::endl;
+        }
+        catch (const std::exception &e)
+        {
+            std::cerr << "Warning: Error parsing statistical samples JSON: " << e.what() << std::endl;
+            std::cerr << "Statistical uncertainties will not be calculated." << std::endl;
+        }
+    }
+
     std::cout << "\n========================================" << std::endl;
     std::cout << "Reference Component Intensities (model0):" << std::endl;
     std::cout << "========================================" << std::endl;
@@ -207,6 +319,10 @@ int main(int argc, char const *argv[])
         std::cout << "  Reference (model0): " << reference_percentage << " %" << std::endl;
         std::cout << "  Mean deviation: " << mean_deviation << " %" << std::endl;
         std::cout << "  Maximum absolute deviation (model uncertainty): " << max_abs_deviation << " %" << std::endl;
+        if (statistical_uncertainties.find(comp.name) != statistical_uncertainties.end())
+        {
+            std::cout << "  Statistical uncertainty: " << statistical_uncertainties[comp.name] << " %" << std::endl;
+        }
         std::cout << "  RMS deviation: " << rms_deviation << " %" << std::endl;
         std::cout << "  Range: [" << min_dev << ", " << max_dev << "] %" << std::endl;
         std::cout << "  Number of models: " << deviations.size() << std::endl;
@@ -221,6 +337,16 @@ int main(int argc, char const *argv[])
         comp_json["min_deviation"] = min_dev;
         comp_json["max_deviation"] = max_dev;
         comp_json["n_models"] = deviations.size();
+
+        // Add statistical uncertainty if available
+        if (statistical_uncertainties.find(comp.name) != statistical_uncertainties.end())
+        {
+            comp_json["statistical_uncertainty"] = statistical_uncertainties[comp.name];
+        }
+        else
+        {
+            comp_json["statistical_uncertainty"] = 0.0;
+        }
 
         uncertainty_output["components"].push_back(comp_json);
     }
@@ -324,7 +450,11 @@ int main(int argc, char const *argv[])
     {
         std::cout << "\nGenerating LaTeX table..." << std::endl;
 
-        // Build alignment string (one 'c' for each model except model0)
+        // ========================================
+        // TABLE 1: Resonances in rows, Models in columns
+        // ========================================
+
+        // Build alignment string (one 'c' for each model, excluding model0)
         int n_models = all_models.size() - 1; // Exclude model0
         std::string alignment = "";
         for (int i = 0; i < n_models; i++)
@@ -341,13 +471,17 @@ int main(int argc, char const *argv[])
             header += "\\textbf{" + std::to_string(i) + "}";
         }
 
-        // Start LaTeX array
-        latex_file << "$$\n";
-        latex_file << "\\begin{array}{l|" << alignment << "}\n";
-        latex_file << "  \\textbf{Resonance} & " << header << " \\\\\n";
-        latex_file << "  \\hline\n";
+        // Start LaTeX table 1
+        latex_file << "\\begin{table}[htbp]\n";
+        latex_file << "  \\centering\n";
+        latex_file << "  \\caption{Deviations of component decay rates (\\%) from the default model (model 0) for all alternative amplitude models. Each row shows the deviations for one resonance across all models.}\n";
+        latex_file << "  \\label{tab:model_deviations}\n";
+        latex_file << "  \\begin{tabular}{l|" << alignment << "}\n";
+        latex_file << "    \\hline\\hline\n";
+        latex_file << "    \\textbf{Resonance} & " << header << " \\\\\n";
+        latex_file << "    \\hline\n";
 
-        // For each resonance, print deviations
+        // For each component (resonance), print row with all model deviations
         for (const auto &comp : reference_model.components)
         {
             const auto &deviations = component_deviations[comp.name];
@@ -355,16 +489,18 @@ int main(int argc, char const *argv[])
             if (deviations.empty())
                 continue;
 
-            // Find min and max
+            // Print resonance name
+            latex_file << "    \\textbf{" << comp.name << "}";
+
+            // Find min and max for this component across all models
             double min_dev = *std::min_element(deviations.begin(), deviations.end());
             double max_dev = *std::max_element(deviations.begin(), deviations.end());
 
-            // Print resonance name (use as-is, could be replaced with LaTeX names)
-            latex_file << "  " << comp.name;
-
-            // Print each deviation
-            for (const auto &dev : deviations)
+            // For each model, print the deviation
+            for (size_t model_idx = 0; model_idx < deviations.size(); model_idx++)
             {
+                double dev = deviations[model_idx];
+
                 char buf[32];
                 std::snprintf(buf, sizeof(buf), "%+.2f", dev);
                 std::string dev_str(buf);
@@ -386,24 +522,147 @@ int main(int argc, char const *argv[])
             latex_file << " \\\\\n";
         }
 
-        // End LaTeX array
-        latex_file << "\\end{array}\n";
-        latex_file << "$$\n\n";
+        // End LaTeX table 1
+        latex_file << "    \\hline\\hline\n";
+        latex_file << "  \\end{tabular}\n";
+        latex_file << "\\end{table}\n\n";
 
-        // Add model descriptions as LaTeX comments
-        latex_file << "Model descriptions:\n";
+        // ========================================
+        // TABLE 2: Models in rows, Resonances in columns (transposed)
+        // ========================================
+
+        // Build alignment string (one 'c' for each component/resonance)
+        int n_components = reference_model.components.size();
+        std::string alignment2 = "";
+        for (int i = 0; i < n_components; i++)
+        {
+            alignment2 += "c";
+        }
+
+        // Build header with resonance names
+        std::string header2 = "";
+        for (size_t i = 0; i < reference_model.components.size(); i++)
+        {
+            if (i > 0)
+                header2 += " & ";
+            header2 += "\\textbf{" + reference_model.components[i].name + "}";
+        }
+
+        // Start LaTeX table 2
+        latex_file << "\\begin{table}[htbp]\n";
+        latex_file << "  \\centering\n";
+        latex_file << "  \\caption{Deviations of component decay rates (\\%) from the default model (model 0) for all alternative amplitude models (transposed view). Each row shows the deviations for one model across all resonances.}\n";
+        latex_file << "  \\label{tab:model_deviations_transposed}\n";
+        latex_file << "  \\begin{tabular}{r|" << alignment2 << "}\n";
+        latex_file << "    \\hline\\hline\n";
+        latex_file << "    \\textbf{Model} & " << header2 << " \\\\\n";
+        latex_file << "    \\hline\n";
+
+        // For each model (excluding model0), print row with all component deviations
+        for (size_t model_idx = 1; model_idx < all_models.size(); model_idx++)
+        {
+            // Print model number
+            latex_file << "    \\textbf{" << model_idx << "}";
+
+            // For each component, print the deviation for this model
+            for (const auto &comp : reference_model.components)
+            {
+                const auto &deviations = component_deviations[comp.name];
+
+                if (deviations.empty() || model_idx - 1 >= deviations.size())
+                {
+                    latex_file << " & ---";
+                    continue;
+                }
+
+                double dev = deviations[model_idx - 1];
+
+                // Find min and max for this component across all models
+                double min_dev = *std::min_element(deviations.begin(), deviations.end());
+                double max_dev = *std::max_element(deviations.begin(), deviations.end());
+
+                char buf[32];
+                std::snprintf(buf, sizeof(buf), "%+.2f", dev);
+                std::string dev_str(buf);
+
+                // Color coding: blue for min, red for max
+                if (dev == min_dev)
+                {
+                    latex_file << " & \\color{blue}{" << dev_str << "}";
+                }
+                else if (dev == max_dev)
+                {
+                    latex_file << " & \\color{red}{" << dev_str << "}";
+                }
+                else
+                {
+                    latex_file << " & " << dev_str;
+                }
+            }
+            latex_file << " \\\\\n";
+        }
+
+        // End LaTeX table 2
+        latex_file << "    \\hline\\hline\n";
+        latex_file << "  \\end{tabular}\n";
+        latex_file << "\\end{table}\n\n";
+
+        // Add model descriptions as comments
+        latex_file << "% Model descriptions:\n";
         for (size_t i = 1; i < all_models.size(); i++)
         {
             auto desc_it = model_descriptions.find(all_models[i].model_name);
             if (desc_it != model_descriptions.end())
             {
-                latex_file << "- **" << i << "**: " << desc_it->second << "\n";
+                latex_file << "% - " << i << ": " << desc_it->second << "\n";
             }
         }
 
         latex_file.close();
 
         std::cout << "LaTeX table saved to: " << latex_filename << std::endl;
+    }
+
+    // Generate model descriptions table
+    std::string descriptions_filename = "json/model_descriptions.tex";
+    std::ofstream descriptions_file(descriptions_filename);
+    if (!descriptions_file)
+    {
+        std::cerr << "Warning: Could not open model descriptions file: " << descriptions_filename << std::endl;
+    }
+    else
+    {
+        std::cout << "Generating model descriptions table..." << std::endl;
+
+        descriptions_file << "\\begin{table}[htbp]\n";
+        descriptions_file << "  \\centering\n";
+        descriptions_file << "  \\caption{Descriptions of alternative amplitude models used for systematic uncertainty estimation.}\n";
+        descriptions_file << "  \\label{tab:model_descriptions}\n";
+        descriptions_file << "  \\begin{tabular}{cl}\n";
+        descriptions_file << "    \\hline\\hline\n";
+        descriptions_file << "    \\textbf{Model} & \\textbf{Description} \\\\\n";
+        descriptions_file << "    \\hline\n";
+
+        // Model 0 (reference)
+        descriptions_file << "    \\textbf{0} & Default amplitude model \\\\\n";
+
+        // All other models
+        for (size_t i = 1; i < all_models.size(); i++)
+        {
+            auto desc_it = model_descriptions.find(all_models[i].model_name);
+            if (desc_it != model_descriptions.end())
+            {
+                descriptions_file << "    \\textbf{" << i << "} & " << desc_it->second << " \\\\\n";
+            }
+        }
+
+        descriptions_file << "    \\hline\\hline\n";
+        descriptions_file << "  \\end{tabular}\n";
+        descriptions_file << "\\end{table}\n";
+
+        descriptions_file.close();
+
+        std::cout << "Model descriptions table saved to: " << descriptions_filename << std::endl;
     }
 
     // Generate summary table with fit fractions and uncertainties
@@ -441,9 +700,14 @@ int main(int argc, char const *argv[])
             {"D(1620)", {3.29, 0.21, 0.98}},
             {"D(1700)", {2.01, 0.17, 0.44}}};
 
-        summary_file << "\\begin{array}{l|c|c}\n";
-        summary_file << "\\textbf{Resonance} & \\textbf{Decay rate} & \\textbf{LHCb} \\\\\n";
-        summary_file << "\\hline\n";
+        summary_file << "\\begin{table}[htbp]\n";
+        summary_file << "  \\centering\n";
+        summary_file << "  \\caption{Fit fractions (decay rates in \\%) for resonances in the default model (model 0) compared with LHCb measurements. Statistical uncertainties are shown after $\\pm$, while systematic uncertainties from model variations are shown as subscripts/superscripts.}\n";
+        summary_file << "  \\label{tab:fit_fractions}\n";
+        summary_file << "  \\begin{tabular}{lcc}\n";
+        summary_file << "    \\hline\\hline\n";
+        summary_file << "    \\textbf{Resonance} & \\textbf{Decay rate} & \\textbf{LHCb} \\\\\n";
+        summary_file << "    \\hline\n";
 
         for (const auto &comp : reference_model.components)
         {
@@ -454,7 +718,18 @@ int main(int argc, char const *argv[])
 
             // Calculate reference percentage
             double reference_percentage = (comp.mean / reference_model.total_intensity_mean) * 100.0;
-            double stat_error = (comp.stddev / reference_model.total_intensity_mean) * 100.0;
+
+            // Use statistical uncertainty if available, otherwise use fit stddev
+            double stat_error;
+            if (statistical_uncertainties.find(comp.name) != statistical_uncertainties.end() &&
+                statistical_uncertainties[comp.name] > 0.0)
+            {
+                stat_error = statistical_uncertainties[comp.name];
+            }
+            else
+            {
+                stat_error = (comp.stddev / reference_model.total_intensity_mean) * 100.0;
+            }
 
             // Calculate systematic uncertainties (min and max deviation)
             double min_dev = *std::min_element(deviations.begin(), deviations.end());
@@ -468,8 +743,8 @@ int main(int argc, char const *argv[])
             std::snprintf(ff_syst_max, sizeof(ff_syst_max), "%+.2f", max_dev);
 
             // Write row: Resonance name & value ± stat_{syst_min}^{syst_max} & LHCb values
-            summary_file << comp.name << " & ";
-            summary_file << ff_default << " \\pm " << ff_stat;
+            summary_file << "    " << comp.name << " & ";
+            summary_file << ff_default << " $\\pm$ " << ff_stat;
             summary_file << "_{" << ff_syst_min << "}^{" << ff_syst_max << "} & ";
 
             // Add LHCb values if available
@@ -486,7 +761,7 @@ int main(int argc, char const *argv[])
 
                 // Format with automatic precision - removes trailing zeros
                 lhcb_stream << std::defaultfloat;
-                lhcb_stream << lhcb_central << " \\pm " << lhcb_stat << " \\pm " << lhcb_model_unc;
+                lhcb_stream << lhcb_central << " $\\pm$ " << lhcb_stat << " $\\pm$ " << lhcb_model_unc;
 
                 summary_file << lhcb_stream.str();
             }
@@ -495,10 +770,12 @@ int main(int argc, char const *argv[])
                 std::cout << "  No LHCb value for: " << comp.name << std::endl;
             }
 
-            summary_file << " \\\\[0.3em]\n";
+            summary_file << " \\\\\n";
         }
 
-        summary_file << "\\end{array}\n";
+        summary_file << "    \\hline\\hline\n";
+        summary_file << "  \\end{tabular}\n";
+        summary_file << "\\end{table}\n";
         summary_file.close();
 
         std::cout << "Fit fractions summary table saved to: " << summary_filename << std::endl;

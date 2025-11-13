@@ -8,10 +8,13 @@
 #include <vector>
 #include <string>
 #include <cmath>
+#include <limits>
 
 void div_root()
 {
     gStyle->SetOptStat(0);
+    // Set color palette
+    gStyle->SetPalette(kBird);
 
     // Liste aller verfügbaren Modelle
     std::vector<std::string> models = {
@@ -138,6 +141,8 @@ void div_root()
 
             if (valsX.empty() || std::isnan(refX) || std::isnan(refZ))
             {
+                // Leave bins outside Dalitz plot at 0 (default value)
+                // They will be displayed as white when SetMinimum is used
                 continue;
             }
 
@@ -175,6 +180,13 @@ void div_root()
     }
 
     std::cout << "Creating plots..." << std::endl;
+
+    // Set minimum to small positive value so 0 (outside Dalitz) appears white
+    double min_val = 1e-6;
+    hUncertaintyX->SetMinimum(min_val);
+    hUncertaintyZ->SetMinimum(min_val);
+    hUncertaintyTotal->SetMinimum(min_val);
+    hMaxDeviation->SetMinimum(min_val);
 
     // Plots erstellen
     TCanvas *c1 = new TCanvas("c1", "Model Uncertainties", 2400, 600);

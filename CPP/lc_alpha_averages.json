@@ -1,0 +1,10 @@
+{
+  "decay": "Lambda_c -> p K- pi+",
+  "magnitude_of_mean_alpha": 0.29820063013938913,
+  "n_points": 6128,
+  "total_weight": 24944258.773550484,
+  "weighted_alpha_norm": 0.6725883636395459,
+  "weighted_alpha_x": -0.06603193155283528,
+  "weighted_alpha_y": 0.021388647839106916,
+  "weighted_alpha_z": -0.2900102163278823
+}
