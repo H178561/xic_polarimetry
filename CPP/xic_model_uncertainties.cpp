@@ -451,34 +451,35 @@ int main(int argc, char const *argv[])
         std::cout << "\nGenerating LaTeX table..." << std::endl;
 
         // ========================================
-        // TABLE 1: Resonances in rows, Models in columns
+        // TABLE 1: Resonances in rows, ALL Models (1-31) in columns
         // ========================================
 
-        // Build alignment string (one 'c' for each model, excluding model0)
-        int n_models = all_models.size() - 1; // Exclude model0
-        std::string alignment = "";
-        for (int i = 0; i < n_models; i++)
+        int n_models_total = all_models.size() - 1; // Exclude model0
+        
+        // Build alignment string for all models
+        std::string alignment_all = "";
+        for (int i = 0; i < n_models_total; i++)
         {
-            alignment += "c";
+            alignment_all += "c";
         }
 
-        // Build header with model numbers
-        std::string header = "";
+        // Build header with all model numbers
+        std::string header_all = "";
         for (size_t i = 1; i < all_models.size(); i++)
         {
             if (i > 1)
-                header += " & ";
-            header += "\\textbf{" + std::to_string(i) + "}";
+                header_all += " & ";
+            header_all += "\\textbf{" + std::to_string(i) + "}";
         }
 
-        // Start LaTeX table 1
+        // Start LaTeX table 1 (All models)
         latex_file << "\\begin{table}[htbp]\n";
         latex_file << "  \\centering\n";
         latex_file << "  \\caption{Deviations of component decay rates (\\%) from the default model (model 0) for all alternative amplitude models. Each row shows the deviations for one resonance across all models.}\n";
         latex_file << "  \\label{tab:model_deviations}\n";
-        latex_file << "  \\begin{tabular}{l|" << alignment << "}\n";
+        latex_file << "  \\begin{tabular}{l|" << alignment_all << "}\n";
         latex_file << "    \\hline\\hline\n";
-        latex_file << "    \\textbf{Resonance} & " << header << " \\\\\n";
+        latex_file << "    \\textbf{Resonance} & " << header_all << " \\\\\n";
         latex_file << "    \\hline\n";
 
         // For each component (resonance), print row with all model deviations
@@ -526,6 +527,167 @@ int main(int argc, char const *argv[])
         latex_file << "    \\hline\\hline\n";
         latex_file << "  \\end{tabular}\n";
         latex_file << "\\end{table}\n\n";
+
+        // ========================================
+        // TABLE 1a: Resonances in rows, Models 1-15 in columns (SPLIT VERSION)
+        // ========================================
+
+        // Determine split point (models 1-15)
+        int split_point = 15; // Models 1-15 in first table, 16+ in second
+        int n_models_part1 = std::min(split_point, (int)(all_models.size() - 1));
+
+        // Build alignment string for first part
+        std::string alignment1 = "";
+        for (int i = 0; i < n_models_part1; i++)
+        {
+            alignment1 += "c";
+        }
+
+        // Build header with model numbers 1-15
+        std::string header1 = "";
+        for (int i = 1; i <= n_models_part1; i++)
+        {
+            if (i > 1)
+                header1 += " & ";
+            header1 += "\\textbf{" + std::to_string(i) + "}";
+        }
+
+        // Start LaTeX table 1a (Models 1-15)
+        latex_file << "\\begin{table}[htbp]\n";
+        latex_file << "  \\centering\n";
+        latex_file << "  \\caption{Deviations of component decay rates (\\%) from the default model (model 0) for alternative amplitude models 1--15. Each row shows the deviations for one resonance across models 1--15.}\n";
+        latex_file << "  \\label{tab:model_deviations_part1}\n";
+        latex_file << "  \\begin{tabular}{l|" << alignment1 << "}\n";
+        latex_file << "    \\hline\\hline\n";
+        latex_file << "    \\textbf{Resonance} & " << header1 << " \\\\\n";
+        latex_file << "    \\hline\n";
+
+        // For each component (resonance), print row with models 1-15
+        for (const auto &comp : reference_model.components)
+        {
+            const auto &deviations = component_deviations[comp.name];
+
+            if (deviations.empty())
+                continue;
+
+            // Print resonance name
+            latex_file << "    \\textbf{" << comp.name << "}";
+
+            // Find min and max for this component across all models
+            double min_dev = *std::min_element(deviations.begin(), deviations.end());
+            double max_dev = *std::max_element(deviations.begin(), deviations.end());
+
+            // For each model 1-15, print the deviation
+            for (int model_idx = 0; model_idx < n_models_part1 && model_idx < (int)deviations.size(); model_idx++)
+            {
+                double dev = deviations[model_idx];
+
+                char buf[32];
+                std::snprintf(buf, sizeof(buf), "%+.2f", dev);
+                std::string dev_str(buf);
+
+                // Color coding: blue for min, red for max
+                if (dev == min_dev)
+                {
+                    latex_file << " & \\color{blue}{" << dev_str << "}";
+                }
+                else if (dev == max_dev)
+                {
+                    latex_file << " & \\color{red}{" << dev_str << "}";
+                }
+                else
+                {
+                    latex_file << " & " << dev_str;
+                }
+            }
+            latex_file << " \\\\\n";
+        }
+
+        // End LaTeX table 1a
+        latex_file << "    \\hline\\hline\n";
+        latex_file << "  \\end{tabular}\n";
+        latex_file << "\\end{table}\n\n";
+
+        // ========================================
+        // TABLE 1b: Resonances in rows, Models 16+ in columns
+        // ========================================
+
+        if ((int)all_models.size() > split_point + 1) // If there are models beyond 15
+        {
+            int n_models_part2 = all_models.size() - 1 - split_point;
+
+            // Build alignment string for second part
+            std::string alignment2 = "";
+            for (int i = 0; i < n_models_part2; i++)
+            {
+                alignment2 += "c";
+            }
+
+            // Build header with model numbers 16+
+            std::string header2 = "";
+            for (int i = split_point + 1; i < (int)all_models.size(); i++)
+            {
+                if (i > split_point + 1)
+                    header2 += " & ";
+                header2 += "\\textbf{" + std::to_string(i) + "}";
+            }
+
+            // Start LaTeX table 1b (Models 16+)
+            latex_file << "\\begin{table}[htbp]\n";
+            latex_file << "  \\centering\n";
+            latex_file << "  \\caption{Deviations of component decay rates (\\%) from the default model (model 0) for alternative amplitude models 16--" << (all_models.size() - 1) << ". Each row shows the deviations for one resonance across models 16--" << (all_models.size() - 1) << ".}\n";
+            latex_file << "  \\label{tab:model_deviations_part2}\n";
+            latex_file << "  \\begin{tabular}{l|" << alignment2 << "}\n";
+            latex_file << "    \\hline\\hline\n";
+            latex_file << "    \\textbf{Resonance} & " << header2 << " \\\\\n";
+            latex_file << "    \\hline\n";
+
+            // For each component (resonance), print row with models 16+
+            for (const auto &comp : reference_model.components)
+            {
+                const auto &deviations = component_deviations[comp.name];
+
+                if (deviations.empty())
+                    continue;
+
+                // Print resonance name
+                latex_file << "    \\textbf{" << comp.name << "}";
+
+                // Find min and max for this component across all models
+                double min_dev = *std::min_element(deviations.begin(), deviations.end());
+                double max_dev = *std::max_element(deviations.begin(), deviations.end());
+
+                // For each model 16+, print the deviation
+                for (int model_idx = split_point; model_idx < (int)deviations.size(); model_idx++)
+                {
+                    double dev = deviations[model_idx];
+
+                    char buf[32];
+                    std::snprintf(buf, sizeof(buf), "%+.2f", dev);
+                    std::string dev_str(buf);
+
+                    // Color coding: blue for min, red for max
+                    if (dev == min_dev)
+                    {
+                        latex_file << " & \\color{blue}{" << dev_str << "}";
+                    }
+                    else if (dev == max_dev)
+                    {
+                        latex_file << " & \\color{red}{" << dev_str << "}";
+                    }
+                    else
+                    {
+                        latex_file << " & " << dev_str;
+                    }
+                }
+                latex_file << " \\\\\n";
+            }
+
+            // End LaTeX table 1b
+            latex_file << "    \\hline\\hline\n";
+            latex_file << "  \\end{tabular}\n";
+            latex_file << "\\end{table}\n\n";
+        }
 
         // ========================================
         // TABLE 2: Models in rows, Resonances in columns (transposed)
@@ -707,7 +869,7 @@ int main(int argc, char const *argv[])
         summary_file << "  \\begin{tabular}{lcc}\n";
         summary_file << "    \\hline\\hline\n";
         summary_file << "    \\textbf{Resonance} & \\textbf{Decay rate} & \\textbf{LHCb} \\\\\n";
-        summary_file << "    \\hline\n";
+        summary_file << "    \\hline \\noalign{\\vskip 0.1cm} \n";
 
         for (const auto &comp : reference_model.components)
         {
@@ -744,8 +906,8 @@ int main(int argc, char const *argv[])
 
             // Write row: Resonance name & value ± stat_{syst_min}^{syst_max} & LHCb values
             summary_file << "    " << comp.name << " & ";
-            summary_file << ff_default << " $\\pm$ " << ff_stat;
-            summary_file << "_{" << ff_syst_min << "}^{" << ff_syst_max << "} & ";
+            summary_file << ff_default << " $\\pm " << ff_stat;
+            summary_file << "_{" << ff_syst_min << "}^{" << ff_syst_max << "}$ & ";
 
             // Add LHCb values if available
             auto lhcb_it = lhcb_values.find(comp.name);
@@ -770,7 +932,7 @@ int main(int argc, char const *argv[])
                 std::cout << "  No LHCb value for: " << comp.name << std::endl;
             }
 
-            summary_file << " \\\\\n";
+            summary_file << " \\\\ \\noalign{\\vskip 0.1cm} \n";
         }
 
         summary_file << "    \\hline\\hline\n";

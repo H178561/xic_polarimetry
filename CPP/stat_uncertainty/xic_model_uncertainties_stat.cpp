@@ -495,7 +495,7 @@ int main(int argc, char const *argv[])
         for (size_t idx = 0; idx < selected_samples.size(); idx++)
         {
             size_t model_idx = selected_samples[idx];
-            
+
             // Print sample number (1-indexed)
             latex_file << "    \\textbf{" << (model_idx + 1) << "}";
 
@@ -565,7 +565,7 @@ int main(int argc, char const *argv[])
 
         summary_file << "\\begin{table}[htbp]\n";
         summary_file << "  \\centering\n";
-        summary_file << "  \\caption{Statistical uncertainties of component decay rates (\\%) calculated from " 
+        summary_file << "  \\caption{Statistical uncertainties of component decay rates (\\%) calculated from "
                      << all_models.size() << " model samples. The reference values are from model 0, "
                      << "and the statistical uncertainty is the standard deviation of deviations across all samples.}\n";
         summary_file << "  \\label{tab:statistical_uncertainties}\n";

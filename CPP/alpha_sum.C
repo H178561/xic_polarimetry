@@ -5,6 +5,7 @@
 #include "TArrow.h"
 #include "TLatex.h"
 #include <iostream>
+#include <iomanip>
 #include <vector>
 #include <string>
 #include <cmath>
@@ -186,7 +187,120 @@ void alpha_sum()
         }
     }
 
-    std::cout << "Calculating weighted alpha sum for all models..." << std::endl;
+    std::cout << "Calculating statistical uncertainties from bootstrap samples..." << std::endl;
+
+    // Berechne statistische Unsicherheiten für model0 aus Bootstrap-Samples
+    double stat_unc_ax = 0.0;
+    double stat_unc_ay = 0.0;
+    double stat_unc_az = 0.0;
+    double stat_unc_alpha_norm = 0.0;
+    
+    std::vector<double> bootstrap_ax_values;
+    std::vector<double> bootstrap_ay_values;
+    std::vector<double> bootstrap_az_values;
+    std::vector<double> bootstrap_alpha_norm_values;
+    
+    // Lade alle Bootstrap-Samples
+    for (int sample_idx = 1; sample_idx <= 59; ++sample_idx)
+    {
+        std::string statFileName = "Root_stat/model_sample_" + std::to_string(sample_idx) + "_polarimetry_histograms.root";
+        TFile *statFile = TFile::Open(statFileName.c_str());
+        
+        if (!statFile || statFile->IsZombie())
+        {
+            continue;
+        }
+        
+        TH2D *hStatAlphaX = (TH2D *)statFile->Get("hAlphaX");
+        TH2D *hStatAlphaY = (TH2D *)statFile->Get("hAlphaY");
+        TH2D *hStatAlphaZ = (TH2D *)statFile->Get("hAlphaZ");
+        
+        if (!hStatAlphaX || !hStatAlphaY || !hStatAlphaZ)
+        {
+            statFile->Close();
+            continue;
+        }
+        
+        // Berechne gewichteten Durchschnitt für dieses Bootstrap-Sample
+        double weighted_ax = 0.0;
+        double weighted_ay = 0.0;
+        double weighted_az = 0.0;
+        double weighted_alpha_sq = 0.0;
+        double total_weight = 0.0;
+        
+        for (int i = 1; i <= nx; ++i)
+        {
+            for (int j = 1; j <= ny; ++j)
+            {
+                double ax = hStatAlphaX->GetBinContent(i, j);
+                double ay = hStatAlphaY->GetBinContent(i, j);
+                double az = hStatAlphaZ->GetBinContent(i, j);
+                
+                double alpha_norm_sq = ax * ax + ay * ay + az * az;
+                double weight = std::sqrt(alpha_norm_sq);
+                
+                if (!std::isnan(ax) && !std::isnan(ay) && !std::isnan(az) && weight > 0)
+                {
+                    weighted_ax += ax * weight;
+                    weighted_ay += ay * weight;
+                    weighted_az += az * weight;
+                    weighted_alpha_sq += alpha_norm_sq * weight;
+                    total_weight += weight;
+                }
+            }
+        }
+        
+        if (total_weight > 0)
+        {
+            bootstrap_ax_values.push_back(weighted_ax / total_weight);
+            bootstrap_ay_values.push_back(weighted_ay / total_weight);
+            bootstrap_az_values.push_back(weighted_az / total_weight);
+            bootstrap_alpha_norm_values.push_back(std::sqrt(weighted_alpha_sq / total_weight));
+        }
+        
+        statFile->Close();
+    }
+    
+    // Berechne Standardabweichung der Bootstrap-Verteilung
+    if (bootstrap_ax_values.size() > 1)
+    {
+        double mean_ax = 0.0, mean_ay = 0.0, mean_az = 0.0, mean_norm = 0.0;
+        int n_samples = bootstrap_ax_values.size();
+        
+        for (int k = 0; k < n_samples; ++k)
+        {
+            mean_ax += bootstrap_ax_values[k];
+            mean_ay += bootstrap_ay_values[k];
+            mean_az += bootstrap_az_values[k];
+            mean_norm += bootstrap_alpha_norm_values[k];
+        }
+        mean_ax /= n_samples;
+        mean_ay /= n_samples;
+        mean_az /= n_samples;
+        mean_norm /= n_samples;
+        
+        double sum_sq_ax = 0.0, sum_sq_ay = 0.0, sum_sq_az = 0.0, sum_sq_norm = 0.0;
+        for (int k = 0; k < n_samples; ++k)
+        {
+            sum_sq_ax += (bootstrap_ax_values[k] - mean_ax) * (bootstrap_ax_values[k] - mean_ax);
+            sum_sq_ay += (bootstrap_ay_values[k] - mean_ay) * (bootstrap_ay_values[k] - mean_ay);
+            sum_sq_az += (bootstrap_az_values[k] - mean_az) * (bootstrap_az_values[k] - mean_az);
+            sum_sq_norm += (bootstrap_alpha_norm_values[k] - mean_norm) * (bootstrap_alpha_norm_values[k] - mean_norm);
+        }
+        
+        stat_unc_ax = std::sqrt(sum_sq_ax / (n_samples - 1));
+        stat_unc_ay = std::sqrt(sum_sq_ay / (n_samples - 1));
+        stat_unc_az = std::sqrt(sum_sq_az / (n_samples - 1));
+        stat_unc_alpha_norm = std::sqrt(sum_sq_norm / (n_samples - 1));
+        
+        std::cout << "Statistical uncertainties (from " << n_samples << " bootstrap samples):" << std::endl;
+        std::cout << "  sigma(alpha_x) = " << (1e3 * stat_unc_ax) << " x 10^-3" << std::endl;
+        std::cout << "  sigma(alpha_y) = " << (1e3 * stat_unc_ay) << " x 10^-3" << std::endl;
+        std::cout << "  sigma(alpha_z) = " << (1e3 * stat_unc_az) << " x 10^-3" << std::endl;
+        std::cout << "  sigma(|alpha|) = " << (1e3 * stat_unc_alpha_norm) << " x 10^-3" << std::endl;
+    }
+
+    std::cout << "\nCalculating weighted alpha sum for all models..." << std::endl;
 
     // Vektoren zum Speichern der gewichteten Alpha-Werte pro Modell
     std::vector<double> weighted_alpha_x_values;
@@ -322,6 +436,41 @@ void alpha_sum()
 
         double default_weighted_alpha_norm = weighted_alpha_norm_values[0]; // \overline{|\alpha|}
 
+        // Calculate model uncertainties (min and max deviations from model0)
+        double model_unc_ax_min = 0.0, model_unc_ax_max = 0.0;
+        double model_unc_ay_min = 0.0, model_unc_ay_max = 0.0;
+        double model_unc_az_min = 0.0, model_unc_az_max = 0.0;
+        double model_unc_norm_min = 0.0, model_unc_norm_max = 0.0;
+
+        for (size_t k = 1; k < weighted_alpha_x_values.size(); ++k)
+        {
+            double diff_ax = weighted_alpha_x_values[k] - default_weighted_ax;
+            double diff_ay = weighted_alpha_y_values[k] - default_weighted_ay;
+            double diff_az = weighted_alpha_z_values[k] - default_weighted_az;
+            double diff_norm = weighted_alpha_norm_values[k] - default_weighted_alpha_norm;
+
+            // Track min (most negative) and max (most positive) deviations
+            if (diff_ax < model_unc_ax_min)
+                model_unc_ax_min = diff_ax;
+            if (diff_ax > model_unc_ax_max)
+                model_unc_ax_max = diff_ax;
+
+            if (diff_ay < model_unc_ay_min)
+                model_unc_ay_min = diff_ay;
+            if (diff_ay > model_unc_ay_max)
+                model_unc_ay_max = diff_ay;
+
+            if (diff_az < model_unc_az_min)
+                model_unc_az_min = diff_az;
+            if (diff_az > model_unc_az_max)
+                model_unc_az_max = diff_az;
+
+            if (diff_norm < model_unc_norm_min)
+                model_unc_norm_min = diff_norm;
+            if (diff_norm > model_unc_norm_max)
+                model_unc_norm_max = diff_norm;
+        }
+
         std::cout << "\n========== LaTeX Table ==========" << std::endl;
         std::cout << "\\begin{array}{r|rrrr|rrrr}" << std::endl;
         std::cout << "  \\textbf{Model}"
@@ -448,9 +597,100 @@ void alpha_sum()
         std::cout << "  \\end{tabular}" << std::endl;
         std::cout << "\\end{table}" << std::endl;
         std::cout << "======================================" << std::endl;
+        
+        // Zusätzliche LaTeX-Ausgabe: model0 mit statistischen Unsicherheiten
+        if (bootstrap_ax_values.size() > 1)
+        {
+            std::cout << "\n========== Model 0 with Statistical and Systematic Uncertainties ==========" << std::endl;
+            std::cout << "$$" << std::endl;
+            std::cout << "\\begin{array}{ccr}" << std::endl;
+            
+            double ax_1e3 = 1e3 * default_weighted_ax;
+            double ay_1e3 = 1e3 * default_weighted_ay;
+            double az_1e3 = 1e3 * default_weighted_az;
+            double abs_alpha_1e3 = 1e3 * default_weighted_alpha_norm;
+            
+            double stat_ax_1e3 = 1e3 * stat_unc_ax;
+            double stat_ay_1e3 = 1e3 * stat_unc_ay;
+            double stat_az_1e3 = 1e3 * stat_unc_az;
+            double stat_norm_1e3 = 1e3 * stat_unc_alpha_norm;
+            
+            double syst_ax_min_1e3 = 1e3 * model_unc_ax_min;
+            double syst_ax_max_1e3 = 1e3 * model_unc_ax_max;
+            double syst_ay_min_1e3 = 1e3 * model_unc_ay_min;
+            double syst_ay_max_1e3 = 1e3 * model_unc_ay_max;
+            double syst_az_min_1e3 = 1e3 * model_unc_az_min;
+            double syst_az_max_1e3 = 1e3 * model_unc_az_max;
+            double syst_norm_min_1e3 = 1e3 * model_unc_norm_min;
+            double syst_norm_max_1e3 = 1e3 * model_unc_norm_max;
+            
+            // alpha_x
+            std::cout << "  \\overline{\\alpha_x} & = & \\left(" << std::fixed << std::setprecision(1) << std::showpos 
+                      << ax_1e3 << " \\pm " << std::noshowpos << stat_ax_1e3 
+                      << "_{-" << std::abs(syst_ax_min_1e3) << "}^{+" << std::abs(syst_ax_max_1e3) << "}"
+                      << " \\right) \\times 10^{-3} \\\\" << std::endl;
+            
+            // alpha_y
+            std::cout << "  \\overline{\\alpha_y} & = & \\left(" << std::fixed << std::setprecision(1) << std::showpos 
+                      << ay_1e3 << " \\pm " << std::noshowpos << stat_ay_1e3 
+                      << "_{-" << std::abs(syst_ay_min_1e3) << "}^{+" << std::abs(syst_ay_max_1e3) << "}"
+                      << " \\right) \\times 10^{-3} \\\\" << std::endl;
+            
+            // alpha_z
+            std::cout << "  \\overline{\\alpha_z} & = & \\left(" << std::fixed << std::setprecision(1) << std::showpos 
+                      << az_1e3 << " \\pm " << std::noshowpos << stat_az_1e3 
+                      << "_{-" << std::abs(syst_az_min_1e3) << "}^{+" << std::abs(syst_az_max_1e3) << "}"
+                      << " \\right) \\times 10^{-3} \\\\" << std::endl;
+            
+            // |alpha|
+            std::cout << "  \\overline{\\left|\\alpha\\right|} & = & \\left(" << std::fixed << std::setprecision(1) << std::noshowpos 
+                      << abs_alpha_1e3 << " \\pm " << stat_norm_1e3 
+                      << "_{-" << std::abs(syst_norm_min_1e3) << "}^{+" << std::abs(syst_norm_max_1e3) << "}"
+                      << " \\right) \\times 10^{-3} \\\\" << std::endl;
+            
+            std::cout << "\\end{array}" << std::endl;
+            std::cout << "$$" << std::endl;
+            std::cout << "==============================================================================" << std::endl;
+            
+            // Zusätzlich: Tabelle mit separaten Spalten für bessere Übersicht
+            std::cout << "\n========== Model 0 (Table Format) ==========" << std::endl;
+            std::cout << "\\begin{table}[htbp]" << std::endl;
+            std::cout << "  \\centering" << std::endl;
+            std::cout << "  \\caption{Phase-space averaged polarimeter vector components for model 0 with statistical and systematic uncertainties. All values are given in units of $10^{-3}$.}" << std::endl;
+            std::cout << "  \\label{tab:model0_uncertainties}" << std::endl;
+            std::cout << "  \\begin{tabular}{lccc}" << std::endl;
+            std::cout << "    \\hline\\hline" << std::endl;
+            std::cout << "    \\textbf{Component} & \\textbf{Value} & \\textbf{Stat.} & \\textbf{Syst.} \\\\" << std::endl;
+            std::cout << "    \\hline" << std::endl;
+            
+            // alpha_x
+            std::cout << "    $\\overline{\\alpha}_x$ & " << std::fixed << std::setprecision(1) << std::showpos << ax_1e3
+                      << " & $\\pm$ " << std::noshowpos << stat_ax_1e3
+                      << " & $_{-" << std::abs(syst_ax_min_1e3) << "}^{+" << std::abs(syst_ax_max_1e3) << "}$ \\\\" << std::endl;
+            
+            // alpha_y
+            std::cout << "    $\\overline{\\alpha}_y$ & " << std::fixed << std::setprecision(1) << std::showpos << ay_1e3
+                      << " & $\\pm$ " << std::noshowpos << stat_ay_1e3
+                      << " & $_{-" << std::abs(syst_ay_min_1e3) << "}^{+" << std::abs(syst_ay_max_1e3) << "}$ \\\\" << std::endl;
+            
+            // alpha_z
+            std::cout << "    $\\overline{\\alpha}_z$ & " << std::fixed << std::setprecision(1) << std::showpos << az_1e3
+                      << " & $\\pm$ " << std::noshowpos << stat_az_1e3
+                      << " & $_{-" << std::abs(syst_az_min_1e3) << "}^{+" << std::abs(syst_az_max_1e3) << "}$ \\\\" << std::endl;
+            
+            // |alpha|
+            std::cout << "    $\\overline{|\\alpha|}$ & " << std::fixed << std::setprecision(1) << std::noshowpos << abs_alpha_1e3
+                      << " & $\\pm$ " << stat_norm_1e3
+                      << " & $_{-" << std::abs(syst_norm_min_1e3) << "}^{+" << std::abs(syst_norm_max_1e3) << "}$ \\\\" << std::endl;
+            
+            std::cout << "    \\hline\\hline" << std::endl;
+            std::cout << "  \\end{tabular}" << std::endl;
+            std::cout << "\\end{table}" << std::endl;
+            std::cout << "==============================================" << std::endl;
+        }
     }
 
-    std::cout << "Analysis complete!" << std::endl;
+    std::cout << "\nAnalysis complete!" << std::endl;
 
     refFile->Close();
 }

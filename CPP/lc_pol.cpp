@@ -135,7 +135,7 @@ int main(int argc, char const *argv[])
 {
 
     // std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/lc2ppik-lhcb-2683025(1).json";
-    std::string jsonFilePath = "../data/lc2ppik-lhcb-2683025(1).json";
+    std::string jsonFilePath = "json/lc2ppik-lhcb-2683025(1).json";
 
     // JSON-Datei laden
     std::ifstream file(jsonFilePath);
@@ -246,8 +246,8 @@ int main(int argc, char const *argv[])
     }
 
     // Annahme: s1_min, s1_max, s2_min, s2_max sind die Dalitz-Limits
-    int nx = 200;
-    int ny = 200;
+    int nx = 100;
+    int ny = 100;
     // Polarimetrie-Histogramme für jede Komponente und Betrag
     TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                               nx, s23_min, s23_max, ny, s13_min, s13_max);
@@ -268,6 +268,7 @@ int main(int argc, char const *argv[])
 
     for (int i = 1; i <= hDalitz2->GetNbinsX(); ++i)
     {
+        std::cout << "Processing bin " << i << " of " << hDalitz2->GetNbinsX() << std::endl;
         for (int j = 1; j <= hDalitz2->GetNbinsY(); ++j)
         {
             double s23 = hDalitz2->GetXaxis()->GetBinCenter(i);
@@ -278,7 +279,8 @@ int main(int argc, char const *argv[])
             int reference_frame = 1; // pK in rest frame of parent along z-axis
 
             double intensity = model->intensity(sigma_calc, reference_frame);
-            if (intensity > 0 and intensity != std::nan(""))
+
+            if (intensity > 0 and !std::isnan(intensity))
             {
                 hDalitz2->SetBinContent(i, j, intensity);
 
@@ -298,8 +300,10 @@ int main(int argc, char const *argv[])
                     hAlphaAbs->SetBinContent(i, j, abs_alpha);
                 }
             }
+            // else: Bins außerhalb der Dalitz-Region werden nicht gesetzt (bleiben leer = weiß)
         }
     }
+    std::cout << "Bin content of Ialpha at 99,99: " << hItimesAlphaX->GetBinContent(99, 99) << std::endl;
 
     // plot Dalitz with points from list
 

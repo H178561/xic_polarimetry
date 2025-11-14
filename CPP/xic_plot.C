@@ -37,7 +37,7 @@ void xic_plot()
     TH2D *hItimesAlphaY = (TH2D *)file->Get("hItimesAlphaY");
     TH2D *hItimesAlphaZ = (TH2D *)file->Get("hItimesAlphaZ");
 
-    if (!hDalitz || !hAlphaX || !hAlphaY || !hAlphaZ || !hAlphaAbs || 
+    if (!hDalitz || !hAlphaX || !hAlphaY || !hAlphaZ || !hAlphaAbs ||
         !hItimesAlphaX || !hItimesAlphaY || !hItimesAlphaZ)
     {
         std::cerr << "Error: Could not load all histograms from " << fileName << std::endl;
@@ -59,7 +59,7 @@ void xic_plot()
     TH2D *hItimesAlphaAbs = new TH2D("hItimesAlphaAbs",
                                      "#Xi_{c}, I #times |#alpha|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                      nx, xmin, xmax, ny, ymin, ymax);
-    
+
     // Calculate I*|alpha| and mask bins outside Dalitz region
     for (int i = 1; i <= nx; ++i)
     {
@@ -67,10 +67,10 @@ void xic_plot()
         {
             double intensity = hDalitz->GetBinContent(i, j);
             double alpha_abs = hAlphaAbs->GetBinContent(i, j);
-            
+
             // Check if bin is outside Dalitz region (intensity = 0 or NaN)
             bool outside_dalitz = (intensity <= 0 || std::isnan(intensity));
-            
+
             if (outside_dalitz)
             {
                 // Set all histograms to NaN for bins outside Dalitz region
@@ -105,25 +105,25 @@ void xic_plot()
     TCanvas *c_components = new TCanvas("c_components", "Alpha Components", 2700, 800);
     c_components->SetFillColor(kWhite);
     c_components->Divide(3, 1);
-    
+
     c_components->cd(1);
     gPad->SetRightMargin(0.15);
     gPad->SetFillColor(kWhite);
     hAlphaX->SetTitle("#Xi_{c}, #alpha_{x}");
     hAlphaX->Draw("COLZ");
-    
+
     c_components->cd(2);
     gPad->SetRightMargin(0.15);
     gPad->SetFillColor(kWhite);
     hAlphaY->SetTitle("#Xi_{c}, #alpha_{y}");
     hAlphaY->Draw("COLZ");
-    
+
     c_components->cd(3);
     gPad->SetRightMargin(0.15);
     gPad->SetFillColor(kWhite);
     hAlphaZ->SetTitle("#Xi_{c}, #alpha_{z}");
     hAlphaZ->Draw("COLZ");
-    
+
     c_components->SaveAs("Plots/model0/alpha_components.png");
 
     // 3. Alpha absolute value
@@ -141,7 +141,7 @@ void xic_plot()
     c_vector->SetFillColor(kWhite);
     gPad->SetFillColor(kWhite);
     hAlphaAbs->Draw("COLZ");
-    
+
     // Draw arrows
     int stride = 6;
     double max_alpha_abs = hAlphaAbs->GetMaximum();
@@ -171,7 +171,7 @@ void xic_plot()
             }
         }
     }
-    
+
     hAlphaAbs->SetTitle("Polarimetry Vector Field #Xi_{c} (X: #alpha_{x}, Z: #alpha_{z})");
     c_vector->SaveAs("Plots/model0/vectorfield.png");
 
@@ -187,25 +187,25 @@ void xic_plot()
     TCanvas *c_I_components = new TCanvas("c_I_components", "I times Alpha Components", 2700, 800);
     c_I_components->SetFillColor(kWhite);
     c_I_components->Divide(3, 1);
-    
+
     c_I_components->cd(1);
     gPad->SetRightMargin(0.15);
     gPad->SetFillColor(kWhite);
     hItimesAlphaX->SetTitle("#Xi_{c}, I #times #alpha_{x}");
     hItimesAlphaX->Draw("COLZ");
-    
+
     c_I_components->cd(2);
     gPad->SetRightMargin(0.15);
     gPad->SetFillColor(kWhite);
     hItimesAlphaY->SetTitle("#Xi_{c}, I #times #alpha_{y}");
     hItimesAlphaY->Draw("COLZ");
-    
+
     c_I_components->cd(3);
     gPad->SetRightMargin(0.15);
     gPad->SetFillColor(kWhite);
     hItimesAlphaZ->SetTitle("#Xi_{c}, I #times #alpha_{z}");
     hItimesAlphaZ->Draw("COLZ");
-    
+
     c_I_components->SaveAs("Plots/model0/I_times_alpha_components.png");
 
     std::cout << "\nDone! All plots saved to Plots/model0/:" << std::endl;
