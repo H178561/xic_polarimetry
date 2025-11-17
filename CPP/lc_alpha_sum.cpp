@@ -7,6 +7,7 @@
 #include <vector>
 #include <iomanip>
 #include <string>
+#include <random>
 
 using json = nlohmann::json;
 
@@ -32,6 +33,17 @@ int helicity_to_index(double h)
 inline double lambda(double x, double y, double z)
 {
     return x * x + y * y + z * z - 2 * x * y - 2 * x * z - 2 * y * z;
+}
+
+// Check if point is within physical phase space using Kibble function
+inline bool is_within_phasespace(double s12, double s23, double m0, double m1, double m2, double m3)
+{
+    double s13 = m0 * m0 + m1 * m1 + m2 * m2 + m3 * m3 - s12 - s23;
+    double kibble = lambda(s12, s23, s13) -
+                    4 * s12 * (m3 * m3 - m1 * m1) * (m3 * m3 - m2 * m2) / s12 -
+                    4 * s23 * (m1 * m1 - m2 * m2) * (m1 * m1 - m3 * m3) / s23 -
+                    4 * s13 * (m2 * m2 - m3 * m3) * (m2 * m2 - m1 * m1) / s13;
+    return kibble >= 0;
 }
 
 inline MandelstamTuple invariants(
@@ -95,13 +107,547 @@ std::array<double, 3> compute_polarimetry(
     return alpha;
 }
 
+struct AlphaAverages
+{
+    double weighted_alpha_x;
+    double weighted_alpha_y;
+    double weighted_alpha_z;
+    double weighted_alpha_norm;
+    double magnitude_of_mean;
+    int n_valid_points;
+    double sum_intensity;
+};
+
+// Monte Carlo phase space sampling (matching Python's generate_phasespace_sample)
+AlphaAverages compute_alpha_averages_mc(
+    ThreeBodyAmplitudeModel *model,
+    double mParent, double mDaug1, double mDaug2, double mDaug3,
+    int n_events, int reference_frame, unsigned int seed = 0)
+{
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Method 1: Monte Carlo Phase Space Sampling" << std::endl;
+    std::cout << "========================================" << std::endl;
+    std::cout << "Generating " << n_events << " phase space events..." << std::endl;
+
+    // Phase space limits
+    double s23_min = pow(mDaug2 + mDaug3, 2);
+    double s23_max = pow(mParent - mDaug1, 2);
+    double s13_min = pow(mDaug1 + mDaug3, 2);
+    double s13_max = pow(mParent - mDaug2, 2);
+
+    // Random number generator
+    std::mt19937 rng(seed);
+    std::uniform_real_distribution<double> dist_s23(s23_min, s23_max);
+    std::uniform_real_distribution<double> dist_s13(s13_min, s13_max);
+
+    double sum_alpha_x_times_intensity = 0.0;
+    double sum_alpha_y_times_intensity = 0.0;
+    double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_sq_times_intensity = 0.0;
+    double sum_intensity = 0.0;
+    int n_valid_points = 0;
+
+    // Generate random phase space points
+    for (int i = 0; i < n_events; ++i)
+    {
+        double s23 = dist_s23(rng);
+        double s13 = dist_s13(rng);
+
+        // Check if point is within physical phase space
+        if (!is_within_phasespace(0.0, s23, mParent, mDaug1, mDaug2, mDaug3))
+        {
+            continue;
+        }
+
+        MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
+        double s12 = sigma[2];
+        MandelstamTuple sigma_calc = {s23, s13, s12};
+
+        // Compute intensity and polarimetry
+        double intensity = model->intensity(sigma_calc, reference_frame);
+
+        // Skip NaN or non-positive intensities
+        if (std::isnan(intensity) || intensity <= 0.0)
+        {
+            continue;
+        }
+
+        auto alpha = compute_polarimetry(sigma_calc, model, reference_frame);
+
+        // Skip if any alpha component is NaN
+        if (std::isnan(alpha[0]) || std::isnan(alpha[1]) || std::isnan(alpha[2]))
+        {
+            continue;
+        }
+
+        // Accumulate weighted sums
+        sum_alpha_x_times_intensity += alpha[0] * intensity;
+        sum_alpha_y_times_intensity += alpha[1] * intensity;
+        sum_alpha_z_times_intensity += alpha[2] * intensity;
+
+        double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+        sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+        sum_intensity += intensity;
+        n_valid_points++;
+    }
+
+    AlphaAverages result;
+    if (sum_intensity > 0.0)
+    {
+        result.weighted_alpha_x = sum_alpha_x_times_intensity / sum_intensity;
+        result.weighted_alpha_y = sum_alpha_y_times_intensity / sum_intensity;
+        result.weighted_alpha_z = sum_alpha_z_times_intensity / sum_intensity;
+        result.weighted_alpha_norm = std::sqrt(sum_alpha_norm_sq_times_intensity / sum_intensity);
+        result.magnitude_of_mean = std::sqrt(
+            result.weighted_alpha_x * result.weighted_alpha_x +
+            result.weighted_alpha_y * result.weighted_alpha_y +
+            result.weighted_alpha_z * result.weighted_alpha_z);
+        result.n_valid_points = n_valid_points;
+        result.sum_intensity = sum_intensity;
+    }
+    else
+    {
+        std::cerr << "Warning: No valid phase-space points found in MC sampling!" << std::endl;
+        result = {0, 0, 0, 0, 0, 0, 0};
+    }
+
+    std::cout << "Valid events: " << n_valid_points << " / " << n_events
+              << " (" << (100.0 * n_valid_points / n_events) << "%)" << std::endl;
+
+    return result;
+}
+
+// Load a polarimetry-field JSON exported from the notebook (export_polarimetry_field)
+// and compute polarimetry/intensity on the exact same grid nodes.
+AlphaAverages compute_alpha_averages_from_export(
+    const std::string &filename,
+    ThreeBodyAmplitudeModel *model,
+    double mParent, double mDaug1, double mDaug2, double mDaug3,
+    int reference_frame)
+{
+    std::ifstream f(filename);
+    if (!f)
+        throw std::runtime_error("Could not open export file: " + filename);
+
+    nlohmann::json j;
+    f >> j;
+
+    if (!j.contains("m^2_Kpi") || !j.contains("m^2_pK"))
+        throw std::runtime_error("Export JSON missing required keys 'm^2_Kpi' and 'm^2_pK'");
+
+    std::vector<double> sigma1 = j["m^2_Kpi"].get<std::vector<double>>();
+    std::vector<double> sigma2 = j["m^2_pK"].get<std::vector<double>>();
+
+    double sumsq = mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 + mParent * mParent;
+
+    double sum_alpha_x_times_intensity = 0.0;
+    double sum_alpha_y_times_intensity = 0.0;
+    double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_sq_times_intensity = 0.0;
+    double sum_intensity = 0.0;
+    int n_valid_points = 0;
+
+    for (size_t i = 0; i < sigma1.size(); ++i)
+    {
+        double s13 = sigma1[i];
+        for (size_t jidx = 0; jidx < sigma2.size(); ++jidx)
+        {
+            double s23 = sigma2[jidx];
+            double s12 = sumsq - s13 - s23;
+
+            if (!is_within_phasespace(s12, s23, mParent, mDaug1, mDaug2, mDaug3))
+                continue;
+
+            MandelstamTuple sigma_calc = {s23, s13, s12};
+
+            double intensity = model->intensity(sigma_calc, reference_frame);
+            if (std::isnan(intensity) || intensity <= 0.0)
+                continue;
+
+            auto alpha = compute_polarimetry(sigma_calc, model, reference_frame);
+            if (std::isnan(alpha[0]) || std::isnan(alpha[1]) || std::isnan(alpha[2]))
+                continue;
+
+            sum_alpha_x_times_intensity += alpha[0] * intensity;
+            sum_alpha_y_times_intensity += alpha[1] * intensity;
+            sum_alpha_z_times_intensity += alpha[2] * intensity;
+
+            double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            sum_intensity += intensity;
+            n_valid_points++;
+        }
+    }
+
+    AlphaAverages result;
+    if (sum_intensity > 0.0)
+    {
+        result.weighted_alpha_x = sum_alpha_x_times_intensity / sum_intensity;
+        result.weighted_alpha_y = sum_alpha_y_times_intensity / sum_intensity;
+        result.weighted_alpha_z = sum_alpha_z_times_intensity / sum_intensity;
+        result.weighted_alpha_norm = std::sqrt(sum_alpha_norm_sq_times_intensity / sum_intensity);
+        result.magnitude_of_mean = std::sqrt(
+            result.weighted_alpha_x * result.weighted_alpha_x +
+            result.weighted_alpha_y * result.weighted_alpha_y +
+            result.weighted_alpha_z * result.weighted_alpha_z);
+        result.n_valid_points = n_valid_points;
+        result.sum_intensity = sum_intensity;
+    }
+    else
+    {
+        std::cerr << "Warning: No valid points found when loading exported mesh!" << std::endl;
+        result = {0, 0, 0, 0, 0, 0, 0};
+    }
+
+    std::cout << "Valid exported-grid points: " << n_valid_points << " / " << (sigma1.size() * sigma2.size()) << std::endl;
+    return result;
+}
+
+// Grid-based sampling (original method)
+AlphaAverages compute_alpha_averages_grid(
+    ThreeBodyAmplitudeModel *model,
+    double mParent, double mDaug1, double mDaug2, double mDaug3,
+    int nx, int ny, int reference_frame)
+{
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Method 2: Uniform Grid Sampling" << std::endl;
+    std::cout << "========================================" << std::endl;
+    std::cout << "Using " << nx << " x " << ny << " = " << (nx * ny) << " grid points..." << std::endl;
+
+    // Phase space limits
+    double s23_min = pow(mDaug2 + mDaug3, 2);
+    double s23_max = pow(mParent - mDaug1, 2);
+    double s13_min = pow(mDaug1 + mDaug3, 2);
+    double s13_max = pow(mParent - mDaug2, 2);
+
+    double sum_alpha_x_times_intensity = 0.0;
+    double sum_alpha_y_times_intensity = 0.0;
+    double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_sq_times_intensity = 0.0;
+    double sum_intensity = 0.0;
+    int n_valid_points = 0;
+
+    // Loop over phase space grid
+    for (int i = 1; i <= nx; ++i)
+    {
+        double s23 = s23_min + (i - 0.5) * (s23_max - s23_min) / nx;
+
+        for (int j = 1; j <= ny; ++j)
+        {
+            double s13 = s13_min + (j - 0.5) * (s13_max - s13_min) / ny;
+
+            MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
+            double s12 = sigma[2];
+            MandelstamTuple sigma_calc = {s23, s13, s12};
+
+            // Compute intensity and polarimetry
+            double intensity = model->intensity(sigma_calc, reference_frame);
+
+            // Skip NaN or non-positive intensities
+            if (std::isnan(intensity) || intensity <= 0.0)
+            {
+                continue;
+            }
+
+            auto alpha = compute_polarimetry(sigma_calc, model, reference_frame);
+
+            // Skip if any alpha component is NaN
+            if (std::isnan(alpha[0]) || std::isnan(alpha[1]) || std::isnan(alpha[2]))
+            {
+                continue;
+            }
+
+            // Accumulate weighted sums
+            sum_alpha_x_times_intensity += alpha[0] * intensity;
+            sum_alpha_y_times_intensity += alpha[1] * intensity;
+            sum_alpha_z_times_intensity += alpha[2] * intensity;
+
+            double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            sum_intensity += intensity;
+            n_valid_points++;
+        }
+    }
+
+    AlphaAverages result;
+    if (sum_intensity > 0.0)
+    {
+        result.weighted_alpha_x = sum_alpha_x_times_intensity / sum_intensity;
+        result.weighted_alpha_y = sum_alpha_y_times_intensity / sum_intensity;
+        result.weighted_alpha_z = sum_alpha_z_times_intensity / sum_intensity;
+        result.weighted_alpha_norm = std::sqrt(sum_alpha_norm_sq_times_intensity / sum_intensity);
+        result.magnitude_of_mean = std::sqrt(
+            result.weighted_alpha_x * result.weighted_alpha_x +
+            result.weighted_alpha_y * result.weighted_alpha_y +
+            result.weighted_alpha_z * result.weighted_alpha_z);
+        result.n_valid_points = n_valid_points;
+        result.sum_intensity = sum_intensity;
+    }
+    else
+    {
+        std::cerr << "Warning: No valid phase-space points found in grid sampling!" << std::endl;
+        result = {0, 0, 0, 0, 0, 0, 0};
+    }
+
+    std::cout << "Valid grid points: " << n_valid_points << " / " << (nx * ny)
+              << " (" << (100.0 * n_valid_points / (nx * ny)) << "%)" << std::endl;
+
+    return result;
+}
+
+// New grid-based sampling (fixed grid with Kibble check) - adapted from lc_pol_newgrid.cpp
+AlphaAverages compute_alpha_averages_grid_new(
+    ThreeBodyAmplitudeModel *model,
+    double mParent, double mDaug1, double mDaug2, double mDaug3,
+    int nx, int ny, int reference_frame)
+{
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Method 3: Uniform Fixed Grid with Kibble check" << std::endl;
+    std::cout << "========================================" << std::endl;
+    std::cout << "Using " << nx << " x " << ny << " = " << (nx * ny) << " grid points (structured)" << std::endl;
+
+    double s23_min = pow(mDaug2 + mDaug3, 2);
+    double s23_max = pow(mParent - mDaug1, 2);
+    double s13_min = pow(mDaug1 + mDaug3, 2);
+    double s13_max = pow(mParent - mDaug2, 2);
+
+    double m0_sq = mParent * mParent;
+    double m1_sq = mDaug1 * mDaug1;
+    double m2_sq = mDaug2 * mDaug2;
+    double m3_sq = mDaug3 * mDaug3;
+
+    double sum_alpha_x_times_intensity = 0.0;
+    double sum_alpha_y_times_intensity = 0.0;
+    double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_sq_times_intensity = 0.0;
+    double sum_intensity = 0.0;
+    int n_valid_points = 0;
+
+    // Match lc_pol_newgrid.cpp sampling: i=0..nx (inclusive) and j=0..ny (inclusive)
+    for (int i = 0; i <= nx; ++i)
+    {
+        // edge sampling as in lc_pol_newgrid: divide by nx (not nx-1) and use i * delta
+        double s13 = s13_min + i * (s13_max - s13_min) / double(nx);
+
+        // avoid degenerate / zero s13 that would cause division by zero below
+        if (s13 <= 0.0)
+            continue;
+
+        // dynamic s23 limits for this s13 (Dalitz boundary)
+        double num = (m0_sq - m2_sq - s13) * (s13 - m1_sq + m3_sq);
+        double rad2 = lambda(m0_sq, s13, m2_sq);
+        double rad1 = lambda(s13, m1_sq, m3_sq);
+        if (rad1 < 0 || rad2 < 0)
+            continue; // outside physical for this s13
+        double root = std::sqrt(std::max(0.0, rad1 * rad2));
+
+        double s23_min_dyn = m2_sq + m3_sq + (1.0 / (2.0 * s13)) * (num - root);
+        double s23_max_dyn = m2_sq + m3_sq + (1.0 / (2.0 * s13)) * (num + root);
+
+        // enforce global bounds
+        s23_min_dyn = std::max(s23_min_dyn, s23_min);
+        s23_max_dyn = std::min(s23_max_dyn, s23_max);
+        if (!(s23_max_dyn > s23_min_dyn))
+            continue;
+
+        for (int j = 0; j <= ny; ++j)
+        {
+            // edge sampling in s23 within the dynamic limits (match lc_pol_newgrid)
+            double s23 = s23_min_dyn + j * (s23_max_dyn - s23_min_dyn) / double(ny);
+
+            double s12 = m0_sq + m1_sq + m2_sq + m3_sq - s13 - s23;
+
+            // Kibble check as in lc_pol_newgrid.cpp: compute lambdas and combined kibble
+            double l1 = lambda(m0_sq, m1_sq, s23);
+            double l2 = lambda(m0_sq, m2_sq, s13);
+            double l3 = lambda(m0_sq, m3_sq, s12);
+            double kibble = lambda(l1, l2, l3);
+
+            bool inrange = (s23 > s23_min) && (s23 < s23_max) && (s13 > s13_min) && (s13 < s13_max);
+            if (!(kibble < 0.0 && inrange))
+                continue;
+
+            MandelstamTuple sigma_calc = {s23, s13, s12};
+
+            double intensity = model->intensity(sigma_calc, reference_frame);
+            if (std::isnan(intensity) || intensity <= 0.0)
+                continue;
+
+            auto alpha = compute_polarimetry(sigma_calc, model, reference_frame);
+            if (std::isnan(alpha[0]) || std::isnan(alpha[1]) || std::isnan(alpha[2]))
+                continue;
+
+            sum_alpha_x_times_intensity += alpha[0] * intensity;
+            sum_alpha_y_times_intensity += alpha[1] * intensity;
+            sum_alpha_z_times_intensity += alpha[2] * intensity;
+
+            double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            sum_intensity += intensity;
+            n_valid_points++;
+        }
+    }
+
+    AlphaAverages result;
+    if (sum_intensity > 0.0)
+    {
+        result.weighted_alpha_x = sum_alpha_x_times_intensity / sum_intensity;
+        result.weighted_alpha_y = sum_alpha_y_times_intensity / sum_intensity;
+        result.weighted_alpha_z = sum_alpha_z_times_intensity / sum_intensity;
+        result.weighted_alpha_norm = std::sqrt(sum_alpha_norm_sq_times_intensity / sum_intensity);
+        result.magnitude_of_mean = std::sqrt(
+            result.weighted_alpha_x * result.weighted_alpha_x +
+            result.weighted_alpha_y * result.weighted_alpha_y +
+            result.weighted_alpha_z * result.weighted_alpha_z);
+        result.n_valid_points = n_valid_points;
+        result.sum_intensity = sum_intensity;
+    }
+    else
+    {
+        std::cerr << "Warning: No valid phase-space points found in new grid sampling!" << std::endl;
+        result = {0, 0, 0, 0, 0, 0, 0};
+    }
+
+    std::cout << "Valid new-grid points: " << n_valid_points << " / " << (nx * ny)
+              << " (" << (100.0 * n_valid_points / (nx * ny)) << "% if full rectangle considered)" << std::endl;
+
+    return result;
+}
+
+// Grid-based sampling that matches Python's generate_meshgrid_sample
+// (numpy.linspace with endpoints included -> points at k*(max-min)/(N-1) for k=0..N-1)
+AlphaAverages compute_alpha_averages_grid_python(
+    ThreeBodyAmplitudeModel *model,
+    double mParent, double mDaug1, double mDaug2, double mDaug3,
+    int nx, int ny, int reference_frame)
+{
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Method 4: Python-style meshgrid sampling (linspace endpoints)" << std::endl;
+    std::cout << "========================================" << std::endl;
+    std::cout << "Using " << nx << " x " << ny << " = " << (nx * ny) << " grid points (mesh nodes)" << std::endl;
+
+    double s23_min = pow(mDaug2 + mDaug3, 2);
+    double s23_max = pow(mParent - mDaug1, 2);
+    double s13_min = pow(mDaug1 + mDaug3, 2);
+    double s13_max = pow(mParent - mDaug2, 2);
+
+    double sum_alpha_x_times_intensity = 0.0;
+    double sum_alpha_y_times_intensity = 0.0;
+    double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_sq_times_intensity = 0.0;
+    double sum_intensity = 0.0;
+    int n_valid_points = 0;
+
+    // If nx or ny == 1 handle division carefully (match numpy.linspace behavior)
+    double denom_x = (nx > 1) ? double(nx - 1) : 1.0;
+    double denom_y = (ny > 1) ? double(ny - 1) : 1.0;
+
+    for (int i = 0; i < nx; ++i)
+    {
+        double s23 = s23_min + i * (s23_max - s23_min) / denom_x; // matches linspace(..., num=nx)
+
+        for (int j = 0; j < ny; ++j)
+        {
+            double s13 = s13_min + j * (s13_max - s13_min) / denom_y; // matches linspace(..., num=ny)
+
+            // compute the third invariant consistently with other code
+            double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
+
+            // Apply physical phase-space check using same function as elsewhere
+            if (!is_within_phasespace(s12, s23, mParent, mDaug1, mDaug2, mDaug3))
+                continue;
+
+            MandelstamTuple sigma_calc = {s23, s13, s12};
+
+            double intensity = model->intensity(sigma_calc, reference_frame);
+            if (std::isnan(intensity) || intensity <= 0.0)
+                continue;
+
+            auto alpha = compute_polarimetry(sigma_calc, model, reference_frame);
+            if (std::isnan(alpha[0]) || std::isnan(alpha[1]) || std::isnan(alpha[2]))
+                continue;
+
+            sum_alpha_x_times_intensity += alpha[0] * intensity;
+            sum_alpha_y_times_intensity += alpha[1] * intensity;
+            sum_alpha_z_times_intensity += alpha[2] * intensity;
+
+            double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            sum_intensity += intensity;
+            n_valid_points++;
+        }
+    }
+
+    AlphaAverages result;
+    if (sum_intensity > 0.0)
+    {
+        result.weighted_alpha_x = sum_alpha_x_times_intensity / sum_intensity;
+        result.weighted_alpha_y = sum_alpha_y_times_intensity / sum_intensity;
+        result.weighted_alpha_z = sum_alpha_z_times_intensity / sum_intensity;
+        result.weighted_alpha_norm = std::sqrt(sum_alpha_norm_sq_times_intensity / sum_intensity);
+        result.magnitude_of_mean = std::sqrt(
+            result.weighted_alpha_x * result.weighted_alpha_x +
+            result.weighted_alpha_y * result.weighted_alpha_y +
+            result.weighted_alpha_z * result.weighted_alpha_z);
+        result.n_valid_points = n_valid_points;
+        result.sum_intensity = sum_intensity;
+    }
+    else
+    {
+        std::cerr << "Warning: No valid phase-space points found in Python-style grid sampling!" << std::endl;
+        result = {0, 0, 0, 0, 0, 0, 0};
+    }
+
+    std::cout << "Valid python-grid points: " << n_valid_points << " / " << (nx * ny)
+              << " (" << (100.0 * n_valid_points / (nx * ny)) << "% where full rectangle considered)" << std::endl;
+
+    return result;
+}
+
+void print_results(const AlphaAverages &result, const std::string &method_name)
+{
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Results: " << method_name << std::endl;
+    std::cout << "========================================" << std::endl;
+    std::cout << "Number of valid points: " << result.n_valid_points << std::endl;
+    std::cout << "Total intensity (sum of weights): " << result.sum_intensity << std::endl;
+    std::cout << std::endl;
+    std::cout << "  <alpha_x> = " << result.weighted_alpha_x << std::endl;
+    std::cout << "  <alpha_y> = " << result.weighted_alpha_y << std::endl;
+    std::cout << "  <alpha_z> = " << result.weighted_alpha_z << std::endl;
+    std::cout << "  <|alpha|> = " << result.weighted_alpha_norm << " (RMS of |alpha|)" << std::endl;
+    std::cout << "  |<alpha>| = " << result.magnitude_of_mean << " (magnitude of <alpha>)" << std::endl;
+    std::cout << std::endl;
+    std::cout << "  <alpha_x> = " << (result.weighted_alpha_x * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "  <alpha_y> = " << (result.weighted_alpha_y * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "  <alpha_z> = " << (result.weighted_alpha_z * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "  <|alpha|> = " << (result.weighted_alpha_norm * 1e3) << " × 10^-3 (RMS)" << std::endl;
+    std::cout << "  |<alpha>| = " << (result.magnitude_of_mean * 1e3) << " × 10^-3" << std::endl;
+
+    // LaTeX Output
+    std::cout << "\nLaTeX Output:" << std::endl;
+    std::cout << "$\\overline{\\alpha}_x = " << std::fixed << std::setprecision(1) << std::showpos
+              << (result.weighted_alpha_x * 1e3) << " \\times 10^{-3}$" << std::endl;
+    std::cout << "$\\overline{\\alpha}_y = " << (result.weighted_alpha_y * 1e3) << " \\times 10^{-3}$" << std::endl;
+    std::cout << "$\\overline{\\alpha}_z = " << (result.weighted_alpha_z * 1e3) << " \\times 10^{-3}$" << std::endl;
+    std::cout << "$\\overline{|\\alpha|} = " << std::noshowpos << (result.weighted_alpha_norm * 1e3)
+              << " \\times 10^{-3}$" << std::endl;
+}
+
 int main(int argc, char const *argv[])
 {
     std::cout << "========================================" << std::endl;
     std::cout << "Lambda_c -> p K pi Polarimetry Analysis" << std::endl;
     std::cout << "========================================" << std::endl;
 
-    std::string jsonFilePath = "../data/lc2ppik-lhcb-2683025_minL.json";
+    // std::string jsonFilePath = "../data/lc2pkpi_minL copy.json";
+    std::string jsonFilePath = "../data/lc2pkpi_minL.json";
+    // std::string jsonFilePath = "json/lc2ppik-lhcb-2683025(1).json";
 
     // JSON-Datei laden
     std::ifstream file(jsonFilePath);
@@ -153,120 +699,124 @@ int main(int argc, char const *argv[])
               << ", pi = " << mDaug2 << " GeV"
               << ", K = " << mDaug3 << " GeV" << std::endl;
 
-    // Phase space limits
-    double s23_min = pow(mDaug2 + mDaug3, 2);
-    double s23_max = pow(mParent - mDaug1, 2);
-    double s13_min = pow(mDaug1 + mDaug3, 2);
-    double s13_max = pow(mParent - mDaug2, 2);
-
-    int nx = 100;
-    int ny = 100;
     int reference_frame = 1; // pK in rest frame
 
-    std::cout << "\nCalculating polarimetry on " << nx << " x " << ny << " grid..." << std::endl;
+    // Method 1: Monte Carlo phase space sampling (matching Python)
+    int n_events = 100000; // Same as Python
+    unsigned int seed = 0; // Same as Python
+    AlphaAverages mc_result = compute_alpha_averages_mc(
+        model.get(), mParent, mDaug1, mDaug2, mDaug3, n_events, reference_frame, seed);
+    print_results(mc_result, "Monte Carlo Sampling");
 
-    // Berechne gewichtete Mittelwerte über den Phasenraum
-    double weighted_alpha_x = 0.0;
-    double weighted_alpha_y = 0.0;
-    double weighted_alpha_z = 0.0;
-    double weighted_alpha_norm_sq = 0.0;
-    double total_weight = 0.0;
-    int n_valid_points = 0;
+    // Method 2: Uniform grid sampling (original method)
+    int nx = 100;
+    int ny = 100;
+    AlphaAverages grid_result = compute_alpha_averages_grid(
+        model.get(), mParent, mDaug1, mDaug2, mDaug3, nx, ny, reference_frame);
+    print_results(grid_result, "Uniform Grid Sampling");
 
-    // Loop over phase space grid
-    for (int i = 1; i <= nx; ++i)
+    // New fixed-grid method (with Kibble check / per-s13 dynamic s23 limits)
+    AlphaAverages new_grid_result = compute_alpha_averages_grid_new(
+        model.get(), mParent, mDaug1, mDaug2, mDaug3, nx, ny, reference_frame);
+    print_results(new_grid_result, "Uniform Grid Sampling (new)");
+
+    // Method 4: Python-style meshgrid sampling (linspace endpoints)
+    AlphaAverages python_grid_result = compute_alpha_averages_grid_python(
+        model.get(), mParent, mDaug1, mDaug2, mDaug3, nx, ny, reference_frame);
+    print_results(python_grid_result, "Python-style meshgrid sampling");
+
+    // Optional: If user provides a JSON export from the notebook (export_polarimetry_field),
+    // compute averages on those exact nodes for a byte-for-byte comparison.
+    AlphaAverages exported_grid_result = {0, 0, 0, 0, 0, 0, 0};
+    bool exported_present = false;
+    if (argc > 1)
     {
-        double s23 = s23_min + (i - 0.5) * (s23_max - s23_min) / nx;
-
-        for (int j = 1; j <= ny; ++j)
+        std::string export_file = argv[1];
+        std::cout << "\nReading export file: " << export_file << std::endl;
+        try
         {
-            double s13 = s13_min + (j - 0.5) * (s13_max - s13_min) / ny;
-
-            MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
-            double s12 = sigma[2];
-            MandelstamTuple sigma_calc = {s23, s13, s12};
-
-            double intensity = model->intensity(sigma_calc, reference_frame);
-
-            if (intensity > 0.0 && !std::isnan(intensity))
-            {
-                auto alpha = compute_polarimetry(sigma_calc, model.get(), reference_frame);
-
-                if (!std::isnan(alpha[0]) && !std::isnan(alpha[1]) && !std::isnan(alpha[2]))
-                {
-                    double weight = intensity;
-
-                    weighted_alpha_x += alpha[0] * weight;
-                    weighted_alpha_y += alpha[1] * weight;
-                    weighted_alpha_z += alpha[2] * weight;
-
-                    double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
-                    weighted_alpha_norm_sq += alpha_norm_sq * weight;
-
-                    total_weight += weight;
-                    n_valid_points++;
-                }
-            }
+            exported_grid_result = compute_alpha_averages_from_export(export_file, model.get(), mParent, mDaug1, mDaug2, mDaug3, reference_frame);
+            print_results(exported_grid_result, "Notebook-exported mesh sampling (from JSON)");
+            exported_present = true;
+        }
+        catch (const std::exception &e)
+        {
+            std::cerr << "Error loading exported mesh: " << e.what() << std::endl;
         }
     }
 
-    if (total_weight <= 0.0)
-    {
-        std::cerr << "Error: No valid phase-space points found!" << std::endl;
-        return 1;
-    }
-
-    // Normalisieren
-    weighted_alpha_x /= total_weight;
-    weighted_alpha_y /= total_weight;
-    weighted_alpha_z /= total_weight;
-    double weighted_alpha_norm = std::sqrt(weighted_alpha_norm_sq / total_weight);
-
+    // Comparison
     std::cout << "\n========================================" << std::endl;
-    std::cout << "Phase-space averaged alpha components:" << std::endl;
+    std::cout << "Comparison of Methods" << std::endl;
     std::cout << "========================================" << std::endl;
-    std::cout << "Number of valid points: " << n_valid_points << std::endl;
-    std::cout << "Total weight (integrated intensity): " << total_weight << std::endl;
-    std::cout << std::endl;
-    std::cout << "  <alpha_x> = " << weighted_alpha_x << std::endl;
-    std::cout << "  <alpha_y> = " << weighted_alpha_y << std::endl;
-    std::cout << "  <alpha_z> = " << weighted_alpha_z << std::endl;
-    std::cout << "  <|alpha|> = " << weighted_alpha_norm << std::endl;
-    std::cout << std::endl;
-    std::cout << "  <alpha_x> = " << (weighted_alpha_x * 1e3) << " × 10^-3" << std::endl;
-    std::cout << "  <alpha_y> = " << (weighted_alpha_y * 1e3) << " × 10^-3" << std::endl;
-    std::cout << "  <alpha_z> = " << (weighted_alpha_z * 1e3) << " × 10^-3" << std::endl;
-    std::cout << "  <|alpha|> = " << (weighted_alpha_norm * 1e3) << " × 10^-3" << std::endl;
+    std::cout << std::fixed << std::setprecision(4);
+    std::cout << "Difference in <alpha_x>: " << std::showpos << ((mc_result.weighted_alpha_x - grid_result.weighted_alpha_x) * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "Difference in <alpha_y>: " << ((mc_result.weighted_alpha_y - grid_result.weighted_alpha_y) * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "Difference in <alpha_z>: " << ((mc_result.weighted_alpha_z - grid_result.weighted_alpha_z) * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "Difference in |<alpha>|: " << std::noshowpos << ((mc_result.magnitude_of_mean - grid_result.magnitude_of_mean) * 1e3) << " × 10^-3" << std::endl;
 
-    // Berechne auch |<alpha>| (Magnitude des Vektors der Mittelwerte)
-    double magnitude_of_mean = std::sqrt(weighted_alpha_x * weighted_alpha_x +
-                                         weighted_alpha_y * weighted_alpha_y +
-                                         weighted_alpha_z * weighted_alpha_z);
-    std::cout << std::endl;
-    std::cout << "  |<alpha>| = " << magnitude_of_mean << std::endl;
-    std::cout << "  |<alpha>| = " << (magnitude_of_mean * 1e3) << " × 10^-3" << std::endl;
-
-    // LaTeX Output
-    std::cout << "\n========================================" << std::endl;
-    std::cout << "LaTeX Output (for paper):" << std::endl;
-    std::cout << "========================================" << std::endl;
-    std::cout << "$\\overline{\\alpha}_x = " << std::fixed << std::setprecision(1) << std::showpos
-              << (weighted_alpha_x * 1e3) << " \\times 10^{-3}$" << std::endl;
-    std::cout << "$\\overline{\\alpha}_y = " << (weighted_alpha_y * 1e3) << " \\times 10^{-3}$" << std::endl;
-    std::cout << "$\\overline{\\alpha}_z = " << (weighted_alpha_z * 1e3) << " \\times 10^{-3}$" << std::endl;
-    std::cout << "$\\overline{|\\alpha|} = " << std::noshowpos << (weighted_alpha_norm * 1e3)
-              << " \\times 10^{-3}$" << std::endl;
-
-    // Optional: Speichere Ergebnisse in JSON
+    // Save results to JSON
     json output;
     output["decay"] = "Lambda_c -> p K- pi+";
-    output["n_points"] = n_valid_points;
-    output["total_weight"] = total_weight;
-    output["weighted_alpha_x"] = weighted_alpha_x;
-    output["weighted_alpha_y"] = weighted_alpha_y;
-    output["weighted_alpha_z"] = weighted_alpha_z;
-    output["weighted_alpha_norm"] = weighted_alpha_norm;
-    output["magnitude_of_mean_alpha"] = magnitude_of_mean;
+    output["reference_subsystem"] = reference_frame;
+    output["monte_carlo"] = {
+        {"method", "Monte Carlo phase space sampling (matching Python)"},
+        {"n_events", n_events},
+        {"seed", seed},
+        {"n_valid_points", mc_result.n_valid_points},
+        {"sum_intensity", mc_result.sum_intensity},
+        {"weighted_alpha_x", mc_result.weighted_alpha_x},
+        {"weighted_alpha_y", mc_result.weighted_alpha_y},
+        {"weighted_alpha_z", mc_result.weighted_alpha_z},
+        {"weighted_alpha_norm", mc_result.weighted_alpha_norm},
+        {"magnitude_of_mean_alpha", mc_result.magnitude_of_mean}};
+    output["grid"] = {
+        {"method", "Uniform grid sampling"},
+        {"nx", nx},
+        {"ny", ny},
+        {"n_valid_points", grid_result.n_valid_points},
+        {"sum_intensity", grid_result.sum_intensity},
+        {"weighted_alpha_x", grid_result.weighted_alpha_x},
+        {"weighted_alpha_y", grid_result.weighted_alpha_y},
+        {"weighted_alpha_z", grid_result.weighted_alpha_z},
+        {"weighted_alpha_norm", grid_result.weighted_alpha_norm},
+        {"magnitude_of_mean_alpha", grid_result.magnitude_of_mean}};
+    output["grid_new"] = {
+        {"method", "Uniform fixed-grid with Kibble check (lc_pol_newgrid style)"},
+        {"nx", nx},
+        {"ny", ny},
+        {"n_valid_points", new_grid_result.n_valid_points},
+        {"sum_intensity", new_grid_result.sum_intensity},
+        {"weighted_alpha_x", new_grid_result.weighted_alpha_x},
+        {"weighted_alpha_y", new_grid_result.weighted_alpha_y},
+        {"weighted_alpha_z", new_grid_result.weighted_alpha_z},
+        {"weighted_alpha_norm", new_grid_result.weighted_alpha_norm},
+        {"magnitude_of_mean_alpha", new_grid_result.magnitude_of_mean}};
+    output["python_grid"] = {
+        {"method", "Python generate_meshgrid_sample (linspace endpoints)"},
+        {"nx", nx},
+        {"ny", ny},
+        {"n_valid_points", python_grid_result.n_valid_points},
+        {"sum_intensity", python_grid_result.sum_intensity},
+        {"weighted_alpha_x", python_grid_result.weighted_alpha_x},
+        {"weighted_alpha_y", python_grid_result.weighted_alpha_y},
+        {"weighted_alpha_z", python_grid_result.weighted_alpha_z},
+        {"weighted_alpha_norm", python_grid_result.weighted_alpha_norm},
+        {"magnitude_of_mean_alpha", python_grid_result.magnitude_of_mean}};
+    output["comment"] = "Both methods use: nansum(alpha * intensity) / nansum(intensity)";
+
+    if (exported_present)
+    {
+        output["exported_grid"] = {
+            {"method", "Notebook-exported mesh (loaded from JSON)"},
+            {"n_valid_points", exported_grid_result.n_valid_points},
+            {"sum_intensity", exported_grid_result.sum_intensity},
+            {"weighted_alpha_x", exported_grid_result.weighted_alpha_x},
+            {"weighted_alpha_y", exported_grid_result.weighted_alpha_y},
+            {"weighted_alpha_z", exported_grid_result.weighted_alpha_z},
+            {"weighted_alpha_norm", exported_grid_result.weighted_alpha_norm},
+            {"magnitude_of_mean_alpha", exported_grid_result.magnitude_of_mean}};
+    }
 
     std::string output_filename = "lc_alpha_averages.json";
     std::ofstream output_file(output_filename);

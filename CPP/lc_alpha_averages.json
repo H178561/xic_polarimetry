@@ -1,10 +1,53 @@
 {
+  "comment": "Both methods use: nansum(alpha * intensity) / nansum(intensity)",
   "decay": "Lambda_c -> p K- pi+",
-  "magnitude_of_mean_alpha": 0.29820063013938913,
-  "n_points": 6128,
-  "total_weight": 24944258.773550484,
-  "weighted_alpha_norm": 0.6725883636395459,
-  "weighted_alpha_x": -0.06603193155283528,
-  "weighted_alpha_y": 0.021388647839106916,
-  "weighted_alpha_z": -0.2900102163278823
+  "grid": {
+    "magnitude_of_mean_alpha": 0.2833697954820461,
+    "method": "Uniform grid sampling",
+    "n_valid_points": 6128,
+    "nx": 100,
+    "ny": 100,
+    "sum_intensity": 24646901.42843447,
+    "weighted_alpha_norm": 0.6689120219367596,
+    "weighted_alpha_x": -0.06307780582295092,
+    "weighted_alpha_y": 0.009329058103695716,
+    "weighted_alpha_z": -0.27610251733549374
+  },
+  "grid_new": {
+    "magnitude_of_mean_alpha": 0.3041714245550224,
+    "method": "Uniform fixed-grid with Kibble check (lc_pol_newgrid style)",
+    "n_valid_points": 9926,
+    "nx": 100,
+    "ny": 100,
+    "sum_intensity": 42106419.832524545,
+    "weighted_alpha_norm": 0.6712830763503626,
+    "weighted_alpha_x": -0.03919820356161437,
+    "weighted_alpha_y": 0.028604945316422714,
+    "weighted_alpha_z": -0.30027572905051514
+  },
+  "monte_carlo": {
+    "magnitude_of_mean_alpha": 0.0,
+    "method": "Monte Carlo phase space sampling (matching Python)",
+    "n_events": 100000,
+    "n_valid_points": 0,
+    "seed": 0,
+    "sum_intensity": 0.0,
+    "weighted_alpha_norm": 0.0,
+    "weighted_alpha_x": 0.0,
+    "weighted_alpha_y": 0.0,
+    "weighted_alpha_z": 0.0
+  },
+  "python_grid": {
+    "magnitude_of_mean_alpha": 0.5741069081682404,
+    "method": "Python generate_meshgrid_sample (linspace endpoints)",
+    "n_valid_points": 167,
+    "nx": 100,
+    "ny": 100,
+    "sum_intensity": 734087.0862814904,
+    "weighted_alpha_norm": 0.6582136733609968,
+    "weighted_alpha_x": -0.14608094939764596,
+    "weighted_alpha_y": 0.12384190058485377,
+    "weighted_alpha_z": -0.5412229502608975
+  },
+  "reference_subsystem": 1
 }

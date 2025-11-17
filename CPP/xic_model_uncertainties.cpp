@@ -455,7 +455,7 @@ int main(int argc, char const *argv[])
         // ========================================
 
         int n_models_total = all_models.size() - 1; // Exclude model0
-        
+
         // Build alignment string for all models
         std::string alignment_all = "";
         for (int i = 0; i < n_models_total; i++)
