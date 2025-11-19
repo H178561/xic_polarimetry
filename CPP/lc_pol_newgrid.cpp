@@ -91,6 +91,12 @@ const std::complex<double> pauli[3][2][2] = {
 // Werte für Spin-1/2
 const double helicities[2] = {-0.5, +0.5};
 
+// Funktion zum Setzen der ROOT Rainbow-Palette mit fließenden Übergängen
+void SetSmoothRainbowPalette() {
+    gStyle->SetPalette(kRainBow);
+    gStyle->SetNumberContours(255);  // Viele Konturen für glatte Übergänge
+}
+
 // Annahme: aligned_amplitude(l0, l1, l2, l3, ...) ist implementiert
 
 std::array<double, 3> compute_polarimetry(
@@ -135,7 +141,7 @@ int main(int argc, char const *argv[])
 {
 
     // std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/lc2ppik-lhcb-2683025(1).json";
-    std::string jsonFilePath = "../data/lc2ppik-lhcb-2683025(1).json";
+    std::string jsonFilePath = "json/lc2ppik-lhcb-2683025(1).json";
 
     // JSON-Datei laden
     std::ifstream file(jsonFilePath);
@@ -265,6 +271,17 @@ int main(int argc, char const *argv[])
                                    nx, s23_min, s23_max, ny, s13_min, s13_max);
     TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "L_{c}, I * #alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                    nx, s23_min, s23_max, ny, s13_min, s13_max);
+
+    // Initialisiere I*Alpha Histogramme mit Wert außerhalb der erwarteten Range
+    for (int ib = 1; ib <= hItimesAlphaX->GetNbinsX(); ++ib)
+    {
+        for (int jb = 1; jb <= hItimesAlphaX->GetNbinsY(); ++jb)
+        {
+            hItimesAlphaX->SetBinContent(ib, jb, -99999);
+            hItimesAlphaY->SetBinContent(ib, jb, -99999);
+            hItimesAlphaZ->SetBinContent(ib, jb, -99999);
+        }
+    }
 
     // NEW GRID METHOD - Fixed grid like Julia with Kibble check
     std::cout << "Using new grid method (fixed grid with Kibble check)..." << std::endl;
@@ -413,41 +430,116 @@ int main(int argc, char const *argv[])
     delete hDalitz;
 
     // Canvas für Polarimetrie-Komponenten mit einheitlicher Skala
-    // Finde globales Min/Max für Alpha-Komponenten
-    double alpha_min = std::min({hAlphaX->GetMinimum(), hAlphaY->GetMinimum(), hAlphaZ->GetMinimum()});
-    double alpha_max = std::max({hAlphaX->GetMaximum(), hAlphaY->GetMaximum(), hAlphaZ->GetMaximum()});
+    // Setze Bins außerhalb des Dalitz-Bereichs auf einen Wert, der nicht gezeichnet wird
+    for (int ib = 1; ib <= hAlphaX->GetNbinsX(); ++ib)
+    {
+        for (int jb = 1; jb <= hAlphaX->GetNbinsY(); ++jb)
+        {
+            if (hDalitz2->GetBinContent(ib, jb) == 0)
+            {
+                // Setze auf -999 als Marker für "nicht zeichnen"
+                hAlphaX->SetBinContent(ib, jb, -999);
+                hAlphaY->SetBinContent(ib, jb, -999);
+                hAlphaZ->SetBinContent(ib, jb, -999);
+            }
+        }
+    }
+
+    // Finde globales Min/Max für Alpha-Komponenten (nur nicht-null Bins)
+    double alpha_min = 1e10;
+    double alpha_max = -1e10;
+    for (int ib = 1; ib <= hAlphaX->GetNbinsX(); ++ib)
+    {
+        for (int jb = 1; jb <= hAlphaX->GetNbinsY(); ++jb)
+        {
+            if (hDalitz2->GetBinContent(ib, jb) > 0)
+            {
+                alpha_min = std::min({alpha_min, hAlphaX->GetBinContent(ib, jb),
+                                      hAlphaY->GetBinContent(ib, jb),
+                                      hAlphaZ->GetBinContent(ib, jb)});
+                alpha_max = std::max({alpha_max, hAlphaX->GetBinContent(ib, jb),
+                                      hAlphaY->GetBinContent(ib, jb),
+                                      hAlphaZ->GetBinContent(ib, jb)});
+            }
+        }
+    }
     double alpha_range = std::max(std::abs(alpha_min), std::abs(alpha_max));
 
-    TCanvas *cAlpha = new TCanvas("cAlpha", "", 1200, 600);
+    // Setze die Rainbow-Palette mit glatten Übergängen
+    SetSmoothRainbowPalette();
+
+    TCanvas *cAlpha = new TCanvas("cAlpha", "", 1200, 400);
     cAlpha->Divide(3, 1);
     cAlpha->cd(1);
+    gPad->SetRightMargin(0.15);
     hAlphaX->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
+    hAlphaX->SetMinimum(-alpha_range);
+    hAlphaX->SetMaximum(alpha_range);
+    hAlphaX->SetStats(0);
     hAlphaX->Draw("COLZ");
     cAlpha->cd(2);
+    gPad->SetRightMargin(0.15);
     hAlphaY->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
+    hAlphaY->SetMinimum(-alpha_range);
+    hAlphaY->SetMaximum(alpha_range);
+    hAlphaY->SetStats(0);
     hAlphaY->Draw("COLZ");
     cAlpha->cd(3);
+    gPad->SetRightMargin(0.15);
     hAlphaZ->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
+    hAlphaZ->SetMinimum(-alpha_range);
+    hAlphaZ->SetMaximum(alpha_range);
+    hAlphaZ->SetStats(0);
     hAlphaZ->Draw("COLZ");
     cAlpha->SaveAs("Plots/Lc_newgrid/polarimetry_components_lc.png");
     delete cAlpha;
 
     // Canvas für I * Alpha mit einheitlicher Skala
-    // Finde globales Min/Max für I*Alpha-Komponenten
-    double Ialpha_min = std::min({hItimesAlphaX->GetMinimum(), hItimesAlphaY->GetMinimum(), hItimesAlphaZ->GetMinimum()});
-    double Ialpha_max = std::max({hItimesAlphaX->GetMaximum(), hItimesAlphaY->GetMaximum(), hItimesAlphaZ->GetMaximum()});
+    // Finde globales Min/Max für I*Alpha-Komponenten (nur gültige Bins)
+    double Ialpha_min = 1e10;
+    double Ialpha_max = -1e10;
+    for (int ib = 1; ib <= hItimesAlphaX->GetNbinsX(); ++ib)
+    {
+        for (int jb = 1; jb <= hItimesAlphaX->GetNbinsY(); ++jb)
+        {
+            if (hDalitz2->GetBinContent(ib, jb) > 0)
+            {
+                Ialpha_min = std::min({Ialpha_min, hItimesAlphaX->GetBinContent(ib, jb),
+                                       hItimesAlphaY->GetBinContent(ib, jb),
+                                       hItimesAlphaZ->GetBinContent(ib, jb)});
+                Ialpha_max = std::max({Ialpha_max, hItimesAlphaX->GetBinContent(ib, jb),
+                                       hItimesAlphaY->GetBinContent(ib, jb),
+                                       hItimesAlphaZ->GetBinContent(ib, jb)});
+            }
+        }
+    }
     double Ialpha_range = std::max(std::abs(Ialpha_min), std::abs(Ialpha_max));
 
-    TCanvas *cIalpha = new TCanvas("cIalpha", "I * Alpha", 1200, 600);
+    // Setze die Rainbow-Palette mit glatten Übergängen
+    SetSmoothRainbowPalette();
+
+    TCanvas *cIalpha = new TCanvas("cIalpha", "I * Alpha", 1200, 400);
     cIalpha->Divide(3, 1);
     cIalpha->cd(1);
+    gPad->SetRightMargin(0.15);
     hItimesAlphaX->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
+    hItimesAlphaX->SetMinimum(-Ialpha_range);
+    hItimesAlphaX->SetMaximum(Ialpha_range);
+    hItimesAlphaX->SetStats(0);
     hItimesAlphaX->Draw("COLZ");
     cIalpha->cd(2);
+    gPad->SetRightMargin(0.15);
     hItimesAlphaY->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
+    hItimesAlphaY->SetMinimum(-Ialpha_range);
+    hItimesAlphaY->SetMaximum(Ialpha_range);
+    hItimesAlphaY->SetStats(0);
     hItimesAlphaY->Draw("COLZ");
     cIalpha->cd(3);
+    gPad->SetRightMargin(0.15);
     hItimesAlphaZ->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
+    hItimesAlphaZ->SetMinimum(-Ialpha_range);
+    hItimesAlphaZ->SetMaximum(Ialpha_range);
+    hItimesAlphaZ->SetStats(0);
     hItimesAlphaZ->Draw("COLZ");
     cIalpha->SaveAs("Plots/Lc_newgrid/polarimetry_Ialpha_lc.png");
 

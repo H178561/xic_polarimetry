@@ -36,14 +36,25 @@ inline double lambda(double x, double y, double z)
 }
 
 // Check if point is within physical phase space using Kibble function
+// Based on PDG Three-body phase space: Kibble function must be negative for physical region
 inline bool is_within_phasespace(double s12, double s23, double m0, double m1, double m2, double m3)
 {
-    double s13 = m0 * m0 + m1 * m1 + m2 * m2 + m3 * m3 - s12 - s23;
-    double kibble = lambda(s12, s23, s13) -
-                    4 * s12 * (m3 * m3 - m1 * m1) * (m3 * m3 - m2 * m2) / s12 -
-                    4 * s23 * (m1 * m1 - m2 * m2) * (m1 * m1 - m3 * m3) / s23 -
-                    4 * s13 * (m2 * m2 - m3 * m3) * (m2 * m2 - m1 * m1) / s13;
-    return kibble >= 0;
+    double m0_sq = m0 * m0;
+    double m1_sq = m1 * m1;
+    double m2_sq = m2 * m2;
+    double m3_sq = m3 * m3;
+
+    double s13 = m0_sq + m1_sq + m2_sq + m3_sq - s12 - s23;
+
+    // Compute the three lambda functions
+    double lambda_s12 = lambda(m0_sq, s12, m3_sq);
+    double lambda_s23 = lambda(m0_sq, s23, m1_sq);
+    double lambda_s13 = lambda(m0_sq, s13, m2_sq);
+
+    // Kibble function: must be negative for physical region
+    double kibble = lambda(lambda_s12, lambda_s23, lambda_s13);
+
+    return kibble <= 0.0;
 }
 
 inline MandelstamTuple invariants(
@@ -116,9 +127,20 @@ struct AlphaAverages
     double magnitude_of_mean;
     int n_valid_points;
     double sum_intensity;
+    // Sampling uncertainties (standard error)
+    double uncertainty_alpha_x;
+    double uncertainty_alpha_y;
+    double uncertainty_alpha_z;
+    double uncertainty_alpha_norm;
+    // Polar coordinates
+    double theta; // θ = arccos(alpha_z / |alpha|)
+    double phi;   // φ = π - atan2(alpha_y, -alpha_x)
+    double uncertainty_theta;
+    double uncertainty_phi;
 };
 
 // Monte Carlo phase space sampling (matching Python's generate_phasespace_sample)
+// Uses rejection sampling to generate events uniformly distributed in phase space
 AlphaAverages compute_alpha_averages_mc(
     ThreeBodyAmplitudeModel *model,
     double mParent, double mDaug1, double mDaug2, double mDaug3,
@@ -127,7 +149,7 @@ AlphaAverages compute_alpha_averages_mc(
     std::cout << "\n========================================" << std::endl;
     std::cout << "Method 1: Monte Carlo Phase Space Sampling" << std::endl;
     std::cout << "========================================" << std::endl;
-    std::cout << "Generating " << n_events << " phase space events..." << std::endl;
+    std::cout << "Generating " << n_events << " phase space events using rejection sampling..." << std::endl;
 
     // Phase space limits
     double s23_min = pow(mDaug2 + mDaug3, 2);
@@ -143,24 +165,34 @@ AlphaAverages compute_alpha_averages_mc(
     double sum_alpha_x_times_intensity = 0.0;
     double sum_alpha_y_times_intensity = 0.0;
     double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_times_intensity = 0.0; // Σ(|α| · I) für Unsicherheit
     double sum_alpha_norm_sq_times_intensity = 0.0;
     double sum_intensity = 0.0;
+    // For computing uncertainties (variance of weighted mean)
+    double sum_alpha_x_sq_times_intensity = 0.0;
+    double sum_alpha_y_sq_times_intensity = 0.0;
+    double sum_alpha_z_sq_times_intensity = 0.0;
     int n_valid_points = 0;
+    int n_attempts = 0;
+    int max_attempts = n_events * 1000; // Safety limit to prevent infinite loop
 
-    // Generate random phase space points
-    for (int i = 0; i < n_events; ++i)
+    // Use rejection sampling to generate exactly n_events valid phase space points
+    while (n_valid_points < n_events && n_attempts < max_attempts)
     {
+        n_attempts++;
+
         double s23 = dist_s23(rng);
         double s13 = dist_s13(rng);
 
-        // Check if point is within physical phase space
-        if (!is_within_phasespace(0.0, s23, mParent, mDaug1, mDaug2, mDaug3))
+        // Compute third invariant
+        double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
+
+        // Check if point is within physical phase space using Kibble function
+        if (!is_within_phasespace(s12, s23, mParent, mDaug1, mDaug2, mDaug3))
         {
             continue;
         }
 
-        MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
-        double s12 = sigma[2];
         MandelstamTuple sigma_calc = {s23, s13, s12};
 
         // Compute intensity and polarimetry
@@ -186,10 +218,23 @@ AlphaAverages compute_alpha_averages_mc(
         sum_alpha_z_times_intensity += alpha[2] * intensity;
 
         double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+        double alpha_norm = std::sqrt(alpha_norm_sq);
+        sum_alpha_norm_times_intensity += alpha_norm * intensity;
         sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+        // For uncertainty calculation
+        sum_alpha_x_sq_times_intensity += alpha[0] * alpha[0] * intensity;
+        sum_alpha_y_sq_times_intensity += alpha[1] * alpha[1] * intensity;
+        sum_alpha_z_sq_times_intensity += alpha[2] * alpha[2] * intensity;
 
         sum_intensity += intensity;
         n_valid_points++;
+    }
+
+    if (n_valid_points < n_events)
+    {
+        std::cerr << "Warning: Could only generate " << n_valid_points << " valid events out of "
+                  << n_events << " requested (after " << n_attempts << " attempts)" << std::endl;
     }
 
     AlphaAverages result;
@@ -205,15 +250,78 @@ AlphaAverages compute_alpha_averages_mc(
             result.weighted_alpha_z * result.weighted_alpha_z);
         result.n_valid_points = n_valid_points;
         result.sum_intensity = sum_intensity;
+
+        // Compute sampling uncertainties (standard error of weighted mean)
+        // Var(weighted mean) = sum(w_i^2 * (x_i - mean)^2) / (sum(w_i))^2
+        // For uniform weights: SE = sqrt(Var(x) / n)
+        // For intensity weights: SE = sqrt(sum(w * x^2) / sum(w) - mean^2) / sqrt(n_eff)
+        // where n_eff = (sum(w))^2 / sum(w^2)
+        // Simplified: uncertainty = sqrt((<x^2> - <x>^2) / n) for effective sample size
+
+        double var_alpha_x = (sum_alpha_x_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_x * result.weighted_alpha_x);
+        double var_alpha_y = (sum_alpha_y_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_y * result.weighted_alpha_y);
+        double var_alpha_z = (sum_alpha_z_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_z * result.weighted_alpha_z);
+        // For |α|: Var(|α|) = <|α|²> - <|α|>²
+        double mean_alpha_norm = sum_alpha_norm_times_intensity / sum_intensity;
+        double var_alpha_norm = (sum_alpha_norm_sq_times_intensity / sum_intensity) -
+                                (mean_alpha_norm * mean_alpha_norm);
+
+        // Standard error: SE = sqrt(Var / n)
+        result.uncertainty_alpha_x = std::sqrt(std::max(0.0, var_alpha_x) / n_valid_points);
+        result.uncertainty_alpha_y = std::sqrt(std::max(0.0, var_alpha_y) / n_valid_points);
+        result.uncertainty_alpha_z = std::sqrt(std::max(0.0, var_alpha_z) / n_valid_points);
+        result.uncertainty_alpha_norm = std::sqrt(std::max(0.0, var_alpha_norm) / n_valid_points);
+
+        // Compute polar coordinates
+        // θ = arccos(alpha_z / |alpha|)
+        // φ = π - atan2(alpha_y, -alpha_x)
+        result.theta = std::acos(result.weighted_alpha_z / result.magnitude_of_mean);
+        result.phi = M_PI - std::atan2(result.weighted_alpha_y, -result.weighted_alpha_x);
+
+        // Compute uncertainties for polar coordinates using error propagation
+        // For θ = arccos(α_z / |α|):
+        // ∂θ/∂α_x = (α_x * α_z) / (|α|² * √(1 - (α_z/|α|)²))
+        // ∂θ/∂α_y = (α_y * α_z) / (|α|² * √(1 - (α_z/|α|)²))
+        // ∂θ/∂α_z = -√(1 - (α_z/|α|)²) / |α|
+        double ax = result.weighted_alpha_x;
+        double ay = result.weighted_alpha_y;
+        double az = result.weighted_alpha_z;
+        double mag = result.magnitude_of_mean;
+        double mag_sq = mag * mag;
+        double cos_theta = az / mag;
+        double sin_theta = std::sqrt(std::max(0.0, 1.0 - cos_theta * cos_theta));
+
+        double dtheta_dax = (ax * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_day = (ay * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_daz = -sin_theta / mag;
+
+        result.uncertainty_theta = std::sqrt(
+            dtheta_dax * dtheta_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dtheta_day * dtheta_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y +
+            dtheta_daz * dtheta_daz * result.uncertainty_alpha_z * result.uncertainty_alpha_z);
+
+        // For φ = π - atan2(α_y, -α_x):
+        // ∂φ/∂α_x = α_y / (α_x² + α_y²)
+        // ∂φ/∂α_y = α_x / (α_x² + α_y²)
+        double rho_sq = ax * ax + ay * ay;
+        double dphi_dax = ay / std::max(rho_sq, 1e-20);
+        double dphi_day = ax / std::max(rho_sq, 1e-20);
+
+        result.uncertainty_phi = std::sqrt(
+            dphi_dax * dphi_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dphi_day * dphi_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y);
     }
     else
     {
         std::cerr << "Warning: No valid phase-space points found in MC sampling!" << std::endl;
-        result = {0, 0, 0, 0, 0, 0, 0};
+        result = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     }
 
-    std::cout << "Valid events: " << n_valid_points << " / " << n_events
-              << " (" << (100.0 * n_valid_points / n_events) << "%)" << std::endl;
+    std::cout << "Generated " << n_valid_points << " valid events from " << n_attempts
+              << " attempts (" << (100.0 * n_valid_points / n_attempts) << "% acceptance)" << std::endl;
 
     return result;
 }
@@ -244,8 +352,13 @@ AlphaAverages compute_alpha_averages_from_export(
     double sum_alpha_x_times_intensity = 0.0;
     double sum_alpha_y_times_intensity = 0.0;
     double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_times_intensity = 0.0;
     double sum_alpha_norm_sq_times_intensity = 0.0;
     double sum_intensity = 0.0;
+    // For computing uncertainties
+    double sum_alpha_x_sq_times_intensity = 0.0;
+    double sum_alpha_y_sq_times_intensity = 0.0;
+    double sum_alpha_z_sq_times_intensity = 0.0;
     int n_valid_points = 0;
 
     for (size_t i = 0; i < sigma1.size(); ++i)
@@ -274,7 +387,14 @@ AlphaAverages compute_alpha_averages_from_export(
             sum_alpha_z_times_intensity += alpha[2] * intensity;
 
             double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            double alpha_norm = std::sqrt(alpha_norm_sq);
+            sum_alpha_norm_times_intensity += alpha_norm * intensity;
             sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            // For uncertainty calculation
+            sum_alpha_x_sq_times_intensity += alpha[0] * alpha[0] * intensity;
+            sum_alpha_y_sq_times_intensity += alpha[1] * alpha[1] * intensity;
+            sum_alpha_z_sq_times_intensity += alpha[2] * alpha[2] * intensity;
 
             sum_intensity += intensity;
             n_valid_points++;
@@ -294,11 +414,57 @@ AlphaAverages compute_alpha_averages_from_export(
             result.weighted_alpha_z * result.weighted_alpha_z);
         result.n_valid_points = n_valid_points;
         result.sum_intensity = sum_intensity;
+
+        // Compute sampling uncertainties
+        double mean_alpha_norm = sum_alpha_norm_times_intensity / sum_intensity;
+        double var_alpha_x = (sum_alpha_x_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_x * result.weighted_alpha_x);
+        double var_alpha_y = (sum_alpha_y_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_y * result.weighted_alpha_y);
+        double var_alpha_z = (sum_alpha_z_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_z * result.weighted_alpha_z);
+        double var_alpha_norm = (sum_alpha_norm_sq_times_intensity / sum_intensity) -
+                                (mean_alpha_norm * mean_alpha_norm);
+
+        result.uncertainty_alpha_x = std::sqrt(std::max(0.0, var_alpha_x) / n_valid_points);
+        result.uncertainty_alpha_y = std::sqrt(std::max(0.0, var_alpha_y) / n_valid_points);
+        result.uncertainty_alpha_z = std::sqrt(std::max(0.0, var_alpha_z) / n_valid_points);
+        result.uncertainty_alpha_norm = std::sqrt(std::max(0.0, var_alpha_norm) / n_valid_points);
+
+        // Compute polar coordinates
+        result.theta = std::acos(result.weighted_alpha_z / result.magnitude_of_mean);
+        result.phi = M_PI - std::atan2(result.weighted_alpha_y, -result.weighted_alpha_x);
+
+        // Compute uncertainties for polar coordinates using error propagation
+        double ax = result.weighted_alpha_x;
+        double ay = result.weighted_alpha_y;
+        double az = result.weighted_alpha_z;
+        double mag = result.magnitude_of_mean;
+        double mag_sq = mag * mag;
+        double cos_theta = az / mag;
+        double sin_theta = std::sqrt(std::max(0.0, 1.0 - cos_theta * cos_theta));
+
+        double dtheta_dax = (ax * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_day = (ay * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_daz = -sin_theta / mag;
+
+        result.uncertainty_theta = std::sqrt(
+            dtheta_dax * dtheta_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dtheta_day * dtheta_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y +
+            dtheta_daz * dtheta_daz * result.uncertainty_alpha_z * result.uncertainty_alpha_z);
+
+        double rho_sq = ax * ax + ay * ay;
+        double dphi_dax = ay / std::max(rho_sq, 1e-20);
+        double dphi_day = ax / std::max(rho_sq, 1e-20);
+
+        result.uncertainty_phi = std::sqrt(
+            dphi_dax * dphi_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dphi_day * dphi_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y);
     }
     else
     {
         std::cerr << "Warning: No valid points found when loading exported mesh!" << std::endl;
-        result = {0, 0, 0, 0, 0, 0, 0};
+        result = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     }
 
     std::cout << "Valid exported-grid points: " << n_valid_points << " / " << (sigma1.size() * sigma2.size()) << std::endl;
@@ -325,8 +491,13 @@ AlphaAverages compute_alpha_averages_grid(
     double sum_alpha_x_times_intensity = 0.0;
     double sum_alpha_y_times_intensity = 0.0;
     double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_times_intensity = 0.0;
     double sum_alpha_norm_sq_times_intensity = 0.0;
     double sum_intensity = 0.0;
+    // For computing uncertainties
+    double sum_alpha_x_sq_times_intensity = 0.0;
+    double sum_alpha_y_sq_times_intensity = 0.0;
+    double sum_alpha_z_sq_times_intensity = 0.0;
     int n_valid_points = 0;
 
     // Loop over phase space grid
@@ -365,7 +536,14 @@ AlphaAverages compute_alpha_averages_grid(
             sum_alpha_z_times_intensity += alpha[2] * intensity;
 
             double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            double alpha_norm = std::sqrt(alpha_norm_sq);
+            sum_alpha_norm_times_intensity += alpha_norm * intensity;
             sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            // For uncertainty calculation
+            sum_alpha_x_sq_times_intensity += alpha[0] * alpha[0] * intensity;
+            sum_alpha_y_sq_times_intensity += alpha[1] * alpha[1] * intensity;
+            sum_alpha_z_sq_times_intensity += alpha[2] * alpha[2] * intensity;
 
             sum_intensity += intensity;
             n_valid_points++;
@@ -385,11 +563,57 @@ AlphaAverages compute_alpha_averages_grid(
             result.weighted_alpha_z * result.weighted_alpha_z);
         result.n_valid_points = n_valid_points;
         result.sum_intensity = sum_intensity;
+
+        // Compute sampling uncertainties
+        double mean_alpha_norm = sum_alpha_norm_times_intensity / sum_intensity;
+        double var_alpha_x = (sum_alpha_x_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_x * result.weighted_alpha_x);
+        double var_alpha_y = (sum_alpha_y_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_y * result.weighted_alpha_y);
+        double var_alpha_z = (sum_alpha_z_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_z * result.weighted_alpha_z);
+        double var_alpha_norm = (sum_alpha_norm_sq_times_intensity / sum_intensity) -
+                                (mean_alpha_norm * mean_alpha_norm);
+
+        result.uncertainty_alpha_x = std::sqrt(std::max(0.0, var_alpha_x) / n_valid_points);
+        result.uncertainty_alpha_y = std::sqrt(std::max(0.0, var_alpha_y) / n_valid_points);
+        result.uncertainty_alpha_z = std::sqrt(std::max(0.0, var_alpha_z) / n_valid_points);
+        result.uncertainty_alpha_norm = std::sqrt(std::max(0.0, var_alpha_norm) / n_valid_points);
+
+        // Compute polar coordinates
+        result.theta = std::acos(result.weighted_alpha_z / result.magnitude_of_mean);
+        result.phi = M_PI - std::atan2(result.weighted_alpha_y, -result.weighted_alpha_x);
+
+        // Compute uncertainties for polar coordinates using error propagation
+        double ax = result.weighted_alpha_x;
+        double ay = result.weighted_alpha_y;
+        double az = result.weighted_alpha_z;
+        double mag = result.magnitude_of_mean;
+        double mag_sq = mag * mag;
+        double cos_theta = az / mag;
+        double sin_theta = std::sqrt(std::max(0.0, 1.0 - cos_theta * cos_theta));
+
+        double dtheta_dax = (ax * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_day = (ay * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_daz = -sin_theta / mag;
+
+        result.uncertainty_theta = std::sqrt(
+            dtheta_dax * dtheta_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dtheta_day * dtheta_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y +
+            dtheta_daz * dtheta_daz * result.uncertainty_alpha_z * result.uncertainty_alpha_z);
+
+        double rho_sq = ax * ax + ay * ay;
+        double dphi_dax = ay / std::max(rho_sq, 1e-20);
+        double dphi_day = ax / std::max(rho_sq, 1e-20);
+
+        result.uncertainty_phi = std::sqrt(
+            dphi_dax * dphi_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dphi_day * dphi_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y);
     }
     else
     {
         std::cerr << "Warning: No valid phase-space points found in grid sampling!" << std::endl;
-        result = {0, 0, 0, 0, 0, 0, 0};
+        result = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     }
 
     std::cout << "Valid grid points: " << n_valid_points << " / " << (nx * ny)
@@ -422,8 +646,13 @@ AlphaAverages compute_alpha_averages_grid_new(
     double sum_alpha_x_times_intensity = 0.0;
     double sum_alpha_y_times_intensity = 0.0;
     double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_times_intensity = 0.0;
     double sum_alpha_norm_sq_times_intensity = 0.0;
     double sum_intensity = 0.0;
+    // For computing uncertainties
+    double sum_alpha_x_sq_times_intensity = 0.0;
+    double sum_alpha_y_sq_times_intensity = 0.0;
+    double sum_alpha_z_sq_times_intensity = 0.0;
     int n_valid_points = 0;
 
     // Match lc_pol_newgrid.cpp sampling: i=0..nx (inclusive) and j=0..ny (inclusive)
@@ -484,8 +713,15 @@ AlphaAverages compute_alpha_averages_grid_new(
             sum_alpha_y_times_intensity += alpha[1] * intensity;
             sum_alpha_z_times_intensity += alpha[2] * intensity;
 
-            double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            double alpha_norm = std::sqrt(alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
+            double alpha_norm_sq = alpha_norm * alpha_norm;
+            sum_alpha_norm_times_intensity += alpha_norm * intensity;
             sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            // For uncertainty calculation
+            sum_alpha_x_sq_times_intensity += alpha[0] * alpha[0] * intensity;
+            sum_alpha_y_sq_times_intensity += alpha[1] * alpha[1] * intensity;
+            sum_alpha_z_sq_times_intensity += alpha[2] * alpha[2] * intensity;
 
             sum_intensity += intensity;
             n_valid_points++;
@@ -505,11 +741,57 @@ AlphaAverages compute_alpha_averages_grid_new(
             result.weighted_alpha_z * result.weighted_alpha_z);
         result.n_valid_points = n_valid_points;
         result.sum_intensity = sum_intensity;
+
+        // Compute sampling uncertainties
+        double mean_alpha_norm = sum_alpha_norm_times_intensity / sum_intensity;
+        double var_alpha_x = (sum_alpha_x_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_x * result.weighted_alpha_x);
+        double var_alpha_y = (sum_alpha_y_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_y * result.weighted_alpha_y);
+        double var_alpha_z = (sum_alpha_z_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_z * result.weighted_alpha_z);
+        double var_alpha_norm = (sum_alpha_norm_sq_times_intensity / sum_intensity) -
+                                (mean_alpha_norm * mean_alpha_norm);
+
+        result.uncertainty_alpha_x = std::sqrt(std::max(0.0, var_alpha_x) / n_valid_points);
+        result.uncertainty_alpha_y = std::sqrt(std::max(0.0, var_alpha_y) / n_valid_points);
+        result.uncertainty_alpha_z = std::sqrt(std::max(0.0, var_alpha_z) / n_valid_points);
+        result.uncertainty_alpha_norm = std::sqrt(std::max(0.0, var_alpha_norm) / n_valid_points);
+
+        // Compute polar coordinates
+        result.theta = std::acos(result.weighted_alpha_z / result.magnitude_of_mean);
+        result.phi = M_PI - std::atan2(result.weighted_alpha_y, -result.weighted_alpha_x);
+
+        // Compute uncertainties for polar coordinates using error propagation
+        double ax = result.weighted_alpha_x;
+        double ay = result.weighted_alpha_y;
+        double az = result.weighted_alpha_z;
+        double mag = result.magnitude_of_mean;
+        double mag_sq = mag * mag;
+        double cos_theta = az / mag;
+        double sin_theta = std::sqrt(std::max(0.0, 1.0 - cos_theta * cos_theta));
+
+        double dtheta_dax = (ax * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_day = (ay * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_daz = -sin_theta / mag;
+
+        result.uncertainty_theta = std::sqrt(
+            dtheta_dax * dtheta_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dtheta_day * dtheta_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y +
+            dtheta_daz * dtheta_daz * result.uncertainty_alpha_z * result.uncertainty_alpha_z);
+
+        double rho_sq = ax * ax + ay * ay;
+        double dphi_dax = ay / std::max(rho_sq, 1e-20);
+        double dphi_day = ax / std::max(rho_sq, 1e-20);
+
+        result.uncertainty_phi = std::sqrt(
+            dphi_dax * dphi_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dphi_day * dphi_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y);
     }
     else
     {
         std::cerr << "Warning: No valid phase-space points found in new grid sampling!" << std::endl;
-        result = {0, 0, 0, 0, 0, 0, 0};
+        result = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     }
 
     std::cout << "Valid new-grid points: " << n_valid_points << " / " << (nx * ny)
@@ -540,6 +822,11 @@ AlphaAverages compute_alpha_averages_grid_python(
     double sum_alpha_z_times_intensity = 0.0;
     double sum_alpha_norm_sq_times_intensity = 0.0;
     double sum_intensity = 0.0;
+    // For computing uncertainties
+    double sum_alpha_x_sq_times_intensity = 0.0;
+    double sum_alpha_y_sq_times_intensity = 0.0;
+    double sum_alpha_z_sq_times_intensity = 0.0;
+    double sum_alpha_norm_fourth_times_intensity = 0.0;
     int n_valid_points = 0;
 
     // If nx or ny == 1 handle division carefully (match numpy.linspace behavior)
@@ -578,6 +865,12 @@ AlphaAverages compute_alpha_averages_grid_python(
             double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
             sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
 
+            // For uncertainty calculation
+            sum_alpha_x_sq_times_intensity += alpha[0] * alpha[0] * intensity;
+            sum_alpha_y_sq_times_intensity += alpha[1] * alpha[1] * intensity;
+            sum_alpha_z_sq_times_intensity += alpha[2] * alpha[2] * intensity;
+            sum_alpha_norm_fourth_times_intensity += alpha_norm_sq * alpha_norm_sq * intensity;
+
             sum_intensity += intensity;
             n_valid_points++;
         }
@@ -596,11 +889,56 @@ AlphaAverages compute_alpha_averages_grid_python(
             result.weighted_alpha_z * result.weighted_alpha_z);
         result.n_valid_points = n_valid_points;
         result.sum_intensity = sum_intensity;
+
+        // Compute sampling uncertainties
+        double var_alpha_x = (sum_alpha_x_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_x * result.weighted_alpha_x);
+        double var_alpha_y = (sum_alpha_y_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_y * result.weighted_alpha_y);
+        double var_alpha_z = (sum_alpha_z_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_z * result.weighted_alpha_z);
+        double var_alpha_norm = (sum_alpha_norm_fourth_times_intensity / sum_intensity) -
+                                (result.weighted_alpha_norm * result.weighted_alpha_norm);
+
+        result.uncertainty_alpha_x = std::sqrt(std::max(0.0, var_alpha_x) / n_valid_points);
+        result.uncertainty_alpha_y = std::sqrt(std::max(0.0, var_alpha_y) / n_valid_points);
+        result.uncertainty_alpha_z = std::sqrt(std::max(0.0, var_alpha_z) / n_valid_points);
+        result.uncertainty_alpha_norm = std::sqrt(std::max(0.0, var_alpha_norm) / n_valid_points);
+
+        // Compute polar coordinates
+        result.theta = std::acos(result.weighted_alpha_z / result.magnitude_of_mean);
+        result.phi = M_PI - std::atan2(result.weighted_alpha_y, -result.weighted_alpha_x);
+
+        // Compute uncertainties for polar coordinates using error propagation
+        double ax = result.weighted_alpha_x;
+        double ay = result.weighted_alpha_y;
+        double az = result.weighted_alpha_z;
+        double mag = result.magnitude_of_mean;
+        double mag_sq = mag * mag;
+        double cos_theta = az / mag;
+        double sin_theta = std::sqrt(std::max(0.0, 1.0 - cos_theta * cos_theta));
+
+        double dtheta_dax = (ax * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_day = (ay * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_daz = -sin_theta / mag;
+
+        result.uncertainty_theta = std::sqrt(
+            dtheta_dax * dtheta_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dtheta_day * dtheta_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y +
+            dtheta_daz * dtheta_daz * result.uncertainty_alpha_z * result.uncertainty_alpha_z);
+
+        double rho_sq = ax * ax + ay * ay;
+        double dphi_dax = ay / std::max(rho_sq, 1e-20);
+        double dphi_day = ax / std::max(rho_sq, 1e-20);
+
+        result.uncertainty_phi = std::sqrt(
+            dphi_dax * dphi_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dphi_day * dphi_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y);
     }
     else
     {
         std::cerr << "Warning: No valid phase-space points found in Python-style grid sampling!" << std::endl;
-        result = {0, 0, 0, 0, 0, 0, 0};
+        result = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     }
 
     std::cout << "Valid python-grid points: " << n_valid_points << " / " << (nx * ny)
@@ -617,26 +955,41 @@ void print_results(const AlphaAverages &result, const std::string &method_name)
     std::cout << "Number of valid points: " << result.n_valid_points << std::endl;
     std::cout << "Total intensity (sum of weights): " << result.sum_intensity << std::endl;
     std::cout << std::endl;
-    std::cout << "  <alpha_x> = " << result.weighted_alpha_x << std::endl;
-    std::cout << "  <alpha_y> = " << result.weighted_alpha_y << std::endl;
-    std::cout << "  <alpha_z> = " << result.weighted_alpha_z << std::endl;
-    std::cout << "  <|alpha|> = " << result.weighted_alpha_norm << " (RMS of |alpha|)" << std::endl;
+    std::cout << "  <alpha_x> = " << result.weighted_alpha_x << " ± " << result.uncertainty_alpha_x << std::endl;
+    std::cout << "  <alpha_y> = " << result.weighted_alpha_y << " ± " << result.uncertainty_alpha_y << std::endl;
+    std::cout << "  <alpha_z> = " << result.weighted_alpha_z << " ± " << result.uncertainty_alpha_z << std::endl;
+    std::cout << "  <|alpha|> = " << result.weighted_alpha_norm << " ± " << result.uncertainty_alpha_norm << " (RMS of |alpha|)" << std::endl;
     std::cout << "  |<alpha>| = " << result.magnitude_of_mean << " (magnitude of <alpha>)" << std::endl;
     std::cout << std::endl;
-    std::cout << "  <alpha_x> = " << (result.weighted_alpha_x * 1e3) << " × 10^-3" << std::endl;
-    std::cout << "  <alpha_y> = " << (result.weighted_alpha_y * 1e3) << " × 10^-3" << std::endl;
-    std::cout << "  <alpha_z> = " << (result.weighted_alpha_z * 1e3) << " × 10^-3" << std::endl;
-    std::cout << "  <|alpha|> = " << (result.weighted_alpha_norm * 1e3) << " × 10^-3 (RMS)" << std::endl;
+    std::cout << "  <alpha_x> = " << (result.weighted_alpha_x * 1e3) << " ± " << (result.uncertainty_alpha_x * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "  <alpha_y> = " << (result.weighted_alpha_y * 1e3) << " ± " << (result.uncertainty_alpha_y * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "  <alpha_z> = " << (result.weighted_alpha_z * 1e3) << " ± " << (result.uncertainty_alpha_z * 1e3) << " × 10^-3" << std::endl;
+    std::cout << "  <|alpha|> = " << (result.weighted_alpha_norm * 1e3) << " ± " << (result.uncertainty_alpha_norm * 1e3) << " × 10^-3 (RMS)" << std::endl;
     std::cout << "  |<alpha>| = " << (result.magnitude_of_mean * 1e3) << " × 10^-3" << std::endl;
+    std::cout << std::endl;
+    std::cout << "Polar coordinates:" << std::endl;
+    std::cout << "  θ(α) = " << result.theta << " ± " << result.uncertainty_theta << " rad = "
+              << (result.theta / M_PI) << " ± " << (result.uncertainty_theta / M_PI) << " π = "
+              << (result.theta * 180.0 / M_PI) << " ± " << (result.uncertainty_theta * 180.0 / M_PI) << "°" << std::endl;
+    std::cout << "  φ(α) = " << result.phi << " ± " << result.uncertainty_phi << " rad = "
+              << (result.phi / M_PI) << " ± " << (result.uncertainty_phi / M_PI) << " π = "
+              << (result.phi * 180.0 / M_PI) << " ± " << (result.uncertainty_phi * 180.0 / M_PI) << "°" << std::endl;
 
     // LaTeX Output
     std::cout << "\nLaTeX Output:" << std::endl;
     std::cout << "$\\overline{\\alpha}_x = " << std::fixed << std::setprecision(1) << std::showpos
-              << (result.weighted_alpha_x * 1e3) << " \\times 10^{-3}$" << std::endl;
-    std::cout << "$\\overline{\\alpha}_y = " << (result.weighted_alpha_y * 1e3) << " \\times 10^{-3}$" << std::endl;
-    std::cout << "$\\overline{\\alpha}_z = " << (result.weighted_alpha_z * 1e3) << " \\times 10^{-3}$" << std::endl;
+              << (result.weighted_alpha_x * 1e3) << " \\pm " << std::noshowpos << (result.uncertainty_alpha_x * 1e3) << " \\times 10^{-3}$" << std::endl;
+    std::cout << "$\\overline{\\alpha}_y = " << std::showpos << (result.weighted_alpha_y * 1e3) << " \\pm " << std::noshowpos << (result.uncertainty_alpha_y * 1e3) << " \\times 10^{-3}$" << std::endl;
+    std::cout << "$\\overline{\\alpha}_z = " << std::showpos << (result.weighted_alpha_z * 1e3) << " \\pm " << std::noshowpos << (result.uncertainty_alpha_z * 1e3) << " \\times 10^{-3}$" << std::endl;
     std::cout << "$\\overline{|\\alpha|} = " << std::noshowpos << (result.weighted_alpha_norm * 1e3)
-              << " \\times 10^{-3}$" << std::endl;
+              << " \\pm " << (result.uncertainty_alpha_norm * 1e3) << " \\times 10^{-3}$" << std::endl;
+    std::cout << "$\\theta(\\vec{\\alpha}) = " << std::fixed << std::setprecision(3)
+              << result.theta << " \\pm " << result.uncertainty_theta << "\\,\\mathrm{rad} = "
+              << (result.theta / M_PI) << " \\pm " << (result.uncertainty_theta / M_PI) << "\\pi = "
+              << (result.theta * 180.0 / M_PI) << " \\pm " << (result.uncertainty_theta * 180.0 / M_PI) << "^\\circ$" << std::endl;
+    std::cout << "$\\phi(\\vec{\\alpha}) = " << result.phi << " \\pm " << result.uncertainty_phi << "\\,\\mathrm{rad} = "
+              << (result.phi / M_PI) << " \\pm " << (result.uncertainty_phi / M_PI) << "\\pi = "
+              << (result.phi * 180.0 / M_PI) << " ± " << (result.uncertainty_phi * 180.0 / M_PI) << "^\\circ$" << std::endl;
 }
 
 int main(int argc, char const *argv[])
@@ -672,7 +1025,7 @@ int main(int argc, char const *argv[])
 
     // Create decay model
     EvtThreeBodyDecays decayer;
-    auto model = decayer.createDecayModel(decayData);
+    auto model = decayer.createDecayModel(decayData, false);
     std::cout << "Decay model created successfully" << std::endl;
 
     // Extract masses
@@ -727,7 +1080,7 @@ int main(int argc, char const *argv[])
 
     // Optional: If user provides a JSON export from the notebook (export_polarimetry_field),
     // compute averages on those exact nodes for a byte-for-byte comparison.
-    AlphaAverages exported_grid_result = {0, 0, 0, 0, 0, 0, 0};
+    AlphaAverages exported_grid_result = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     bool exported_present = false;
     if (argc > 1)
     {
@@ -769,7 +1122,23 @@ int main(int argc, char const *argv[])
         {"weighted_alpha_y", mc_result.weighted_alpha_y},
         {"weighted_alpha_z", mc_result.weighted_alpha_z},
         {"weighted_alpha_norm", mc_result.weighted_alpha_norm},
-        {"magnitude_of_mean_alpha", mc_result.magnitude_of_mean}};
+        {"magnitude_of_mean_alpha", mc_result.magnitude_of_mean},
+        {"uncertainty_alpha_x", mc_result.uncertainty_alpha_x},
+        {"uncertainty_alpha_y", mc_result.uncertainty_alpha_y},
+        {"uncertainty_alpha_z", mc_result.uncertainty_alpha_z},
+        {"uncertainty_alpha_norm", mc_result.uncertainty_alpha_norm},
+        {"theta_rad", mc_result.theta},
+        {"theta_pi", mc_result.theta / M_PI},
+        {"theta_deg", mc_result.theta * 180.0 / M_PI},
+        {"phi_rad", mc_result.phi},
+        {"phi_pi", mc_result.phi / M_PI},
+        {"phi_deg", mc_result.phi * 180.0 / M_PI},
+        {"uncertainty_theta_rad", mc_result.uncertainty_theta},
+        {"uncertainty_theta_pi", mc_result.uncertainty_theta / M_PI},
+        {"uncertainty_theta_deg", mc_result.uncertainty_theta * 180.0 / M_PI},
+        {"uncertainty_phi_rad", mc_result.uncertainty_phi},
+        {"uncertainty_phi_pi", mc_result.uncertainty_phi / M_PI},
+        {"uncertainty_phi_deg", mc_result.uncertainty_phi * 180.0 / M_PI}};
     output["grid"] = {
         {"method", "Uniform grid sampling"},
         {"nx", nx},
@@ -780,7 +1149,23 @@ int main(int argc, char const *argv[])
         {"weighted_alpha_y", grid_result.weighted_alpha_y},
         {"weighted_alpha_z", grid_result.weighted_alpha_z},
         {"weighted_alpha_norm", grid_result.weighted_alpha_norm},
-        {"magnitude_of_mean_alpha", grid_result.magnitude_of_mean}};
+        {"magnitude_of_mean_alpha", grid_result.magnitude_of_mean},
+        {"uncertainty_alpha_x", grid_result.uncertainty_alpha_x},
+        {"uncertainty_alpha_y", grid_result.uncertainty_alpha_y},
+        {"uncertainty_alpha_z", grid_result.uncertainty_alpha_z},
+        {"uncertainty_alpha_norm", grid_result.uncertainty_alpha_norm},
+        {"theta_rad", grid_result.theta},
+        {"theta_pi", grid_result.theta / M_PI},
+        {"theta_deg", grid_result.theta * 180.0 / M_PI},
+        {"phi_rad", grid_result.phi},
+        {"phi_pi", grid_result.phi / M_PI},
+        {"phi_deg", grid_result.phi * 180.0 / M_PI},
+        {"uncertainty_theta_rad", grid_result.uncertainty_theta},
+        {"uncertainty_theta_pi", grid_result.uncertainty_theta / M_PI},
+        {"uncertainty_theta_deg", grid_result.uncertainty_theta * 180.0 / M_PI},
+        {"uncertainty_phi_rad", grid_result.uncertainty_phi},
+        {"uncertainty_phi_pi", grid_result.uncertainty_phi / M_PI},
+        {"uncertainty_phi_deg", grid_result.uncertainty_phi * 180.0 / M_PI}};
     output["grid_new"] = {
         {"method", "Uniform fixed-grid with Kibble check (lc_pol_newgrid style)"},
         {"nx", nx},
@@ -791,7 +1176,23 @@ int main(int argc, char const *argv[])
         {"weighted_alpha_y", new_grid_result.weighted_alpha_y},
         {"weighted_alpha_z", new_grid_result.weighted_alpha_z},
         {"weighted_alpha_norm", new_grid_result.weighted_alpha_norm},
-        {"magnitude_of_mean_alpha", new_grid_result.magnitude_of_mean}};
+        {"magnitude_of_mean_alpha", new_grid_result.magnitude_of_mean},
+        {"uncertainty_alpha_x", new_grid_result.uncertainty_alpha_x},
+        {"uncertainty_alpha_y", new_grid_result.uncertainty_alpha_y},
+        {"uncertainty_alpha_z", new_grid_result.uncertainty_alpha_z},
+        {"uncertainty_alpha_norm", new_grid_result.uncertainty_alpha_norm},
+        {"theta_rad", new_grid_result.theta},
+        {"theta_pi", new_grid_result.theta / M_PI},
+        {"theta_deg", new_grid_result.theta * 180.0 / M_PI},
+        {"phi_rad", new_grid_result.phi},
+        {"phi_pi", new_grid_result.phi / M_PI},
+        {"phi_deg", new_grid_result.phi * 180.0 / M_PI},
+        {"uncertainty_theta_rad", new_grid_result.uncertainty_theta},
+        {"uncertainty_theta_pi", new_grid_result.uncertainty_theta / M_PI},
+        {"uncertainty_theta_deg", new_grid_result.uncertainty_theta * 180.0 / M_PI},
+        {"uncertainty_phi_rad", new_grid_result.uncertainty_phi},
+        {"uncertainty_phi_pi", new_grid_result.uncertainty_phi / M_PI},
+        {"uncertainty_phi_deg", new_grid_result.uncertainty_phi * 180.0 / M_PI}};
     output["python_grid"] = {
         {"method", "Python generate_meshgrid_sample (linspace endpoints)"},
         {"nx", nx},
@@ -802,7 +1203,23 @@ int main(int argc, char const *argv[])
         {"weighted_alpha_y", python_grid_result.weighted_alpha_y},
         {"weighted_alpha_z", python_grid_result.weighted_alpha_z},
         {"weighted_alpha_norm", python_grid_result.weighted_alpha_norm},
-        {"magnitude_of_mean_alpha", python_grid_result.magnitude_of_mean}};
+        {"magnitude_of_mean_alpha", python_grid_result.magnitude_of_mean},
+        {"uncertainty_alpha_x", python_grid_result.uncertainty_alpha_x},
+        {"uncertainty_alpha_y", python_grid_result.uncertainty_alpha_y},
+        {"uncertainty_alpha_z", python_grid_result.uncertainty_alpha_z},
+        {"uncertainty_alpha_norm", python_grid_result.uncertainty_alpha_norm},
+        {"theta_rad", python_grid_result.theta},
+        {"theta_pi", python_grid_result.theta / M_PI},
+        {"theta_deg", python_grid_result.theta * 180.0 / M_PI},
+        {"phi_rad", python_grid_result.phi},
+        {"phi_pi", python_grid_result.phi / M_PI},
+        {"phi_deg", python_grid_result.phi * 180.0 / M_PI},
+        {"uncertainty_theta_rad", python_grid_result.uncertainty_theta},
+        {"uncertainty_theta_pi", python_grid_result.uncertainty_theta / M_PI},
+        {"uncertainty_theta_deg", python_grid_result.uncertainty_theta * 180.0 / M_PI},
+        {"uncertainty_phi_rad", python_grid_result.uncertainty_phi},
+        {"uncertainty_phi_pi", python_grid_result.uncertainty_phi / M_PI},
+        {"uncertainty_phi_deg", python_grid_result.uncertainty_phi * 180.0 / M_PI}};
     output["comment"] = "Both methods use: nansum(alpha * intensity) / nansum(intensity)";
 
     if (exported_present)
@@ -815,7 +1232,23 @@ int main(int argc, char const *argv[])
             {"weighted_alpha_y", exported_grid_result.weighted_alpha_y},
             {"weighted_alpha_z", exported_grid_result.weighted_alpha_z},
             {"weighted_alpha_norm", exported_grid_result.weighted_alpha_norm},
-            {"magnitude_of_mean_alpha", exported_grid_result.magnitude_of_mean}};
+            {"magnitude_of_mean_alpha", exported_grid_result.magnitude_of_mean},
+            {"uncertainty_alpha_x", exported_grid_result.uncertainty_alpha_x},
+            {"uncertainty_alpha_y", exported_grid_result.uncertainty_alpha_y},
+            {"uncertainty_alpha_z", exported_grid_result.uncertainty_alpha_z},
+            {"uncertainty_alpha_norm", exported_grid_result.uncertainty_alpha_norm},
+            {"theta_rad", exported_grid_result.theta},
+            {"theta_pi", exported_grid_result.theta / M_PI},
+            {"theta_deg", exported_grid_result.theta * 180.0 / M_PI},
+            {"phi_rad", exported_grid_result.phi},
+            {"phi_pi", exported_grid_result.phi / M_PI},
+            {"phi_deg", exported_grid_result.phi * 180.0 / M_PI},
+            {"uncertainty_theta_rad", exported_grid_result.uncertainty_theta},
+            {"uncertainty_theta_pi", exported_grid_result.uncertainty_theta / M_PI},
+            {"uncertainty_theta_deg", exported_grid_result.uncertainty_theta * 180.0 / M_PI},
+            {"uncertainty_phi_rad", exported_grid_result.uncertainty_phi},
+            {"uncertainty_phi_pi", exported_grid_result.uncertainty_phi / M_PI},
+            {"uncertainty_phi_deg", exported_grid_result.uncertainty_phi * 180.0 / M_PI}};
     }
 
     std::string output_filename = "lc_alpha_averages.json";
