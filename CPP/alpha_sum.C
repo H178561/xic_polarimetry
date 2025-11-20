@@ -37,8 +37,9 @@ void alpha_sum()
     TH2D *hRefAlphaX = (TH2D *)refFile->Get("hAlphaX");
     TH2D *hRefAlphaY = (TH2D *)refFile->Get("hAlphaY");
     TH2D *hRefAlphaZ = (TH2D *)refFile->Get("hAlphaZ");
+    TH2D *hRefIntensity = (TH2D *)refFile->Get("dalitz2");
 
-    if (!hRefAlphaX || !hRefAlphaY || !hRefAlphaZ)
+    if (!hRefAlphaX || !hRefAlphaY || !hRefAlphaZ || !hRefIntensity)
     {
         std::cerr << "Error: Could not load reference histograms from " << refFileName << std::endl;
         refFile->Close();
@@ -213,18 +214,18 @@ void alpha_sum()
                 double ax = hRefAlphaX->GetBinContent(i, j);
                 double ay = hRefAlphaY->GetBinContent(i, j);
                 double az = hRefAlphaZ->GetBinContent(i, j);
+                double intensity = hRefIntensity->GetBinContent(i, j);
 
-                // Verwende die Alpha-Norm als Gewicht (da wir keine separaten Intensitäten haben)
+                // Verwende die Intensität als Gewicht (wie in lc_alpha_sum.cpp)
                 double alpha_norm_sq = ax * ax + ay * ay + az * az;
-                double weight = std::sqrt(alpha_norm_sq);
 
-                if (!std::isnan(ax) && !std::isnan(ay) && !std::isnan(az) && weight > 0)
+                if (!std::isnan(ax) && !std::isnan(ay) && !std::isnan(az) && !std::isnan(intensity) && intensity > 0)
                 {
-                    weighted_ax += ax * weight;
-                    weighted_ay += ay * weight;
-                    weighted_az += az * weight;
-                    weighted_alpha_sq += alpha_norm_sq * weight; // I_0 * |alpha|^2
-                    total_weight += weight;
+                    weighted_ax += ax * intensity;
+                    weighted_ay += ay * intensity;
+                    weighted_az += az * intensity;
+                    weighted_alpha_sq += alpha_norm_sq * intensity; // I_0 * |alpha|^2
+                    total_weight += intensity;
                 }
             }
         }
@@ -274,8 +275,9 @@ void alpha_sum()
         TH2D *hAlphaX = (TH2D *)file->Get("hAlphaX");
         TH2D *hAlphaY = (TH2D *)file->Get("hAlphaY");
         TH2D *hAlphaZ = (TH2D *)file->Get("hAlphaZ");
+        TH2D *hIntensity = (TH2D *)file->Get("dalitz2");
 
-        if (!hAlphaX || !hAlphaY || !hAlphaZ)
+        if (!hAlphaX || !hAlphaY || !hAlphaZ || !hIntensity)
         {
             file->Close();
             continue;
@@ -294,18 +296,18 @@ void alpha_sum()
                 double ax = hAlphaX->GetBinContent(i, j);
                 double ay = hAlphaY->GetBinContent(i, j);
                 double az = hAlphaZ->GetBinContent(i, j);
+                double intensity = hIntensity->GetBinContent(i, j);
 
-                // Verwende die Alpha-Norm als Gewicht
+                // Verwende die Intensität als Gewicht (wie in lc_alpha_sum.cpp)
                 double alpha_norm_sq = ax * ax + ay * ay + az * az;
-                double weight = std::sqrt(alpha_norm_sq);
 
-                if (!std::isnan(ax) && !std::isnan(ay) && !std::isnan(az) && weight > 0)
+                if (!std::isnan(ax) && !std::isnan(ay) && !std::isnan(az) && !std::isnan(intensity) && intensity > 0)
                 {
-                    weighted_ax += ax * weight;
-                    weighted_ay += ay * weight;
-                    weighted_az += az * weight;
-                    weighted_alpha_sq += alpha_norm_sq * weight; // I_0 * |alpha|^2
-                    total_weight += weight;
+                    weighted_ax += ax * intensity;
+                    weighted_ay += ay * intensity;
+                    weighted_az += az * intensity;
+                    weighted_alpha_sq += alpha_norm_sq * intensity; // I_0 * |alpha|^2
+                    total_weight += intensity;
                 }
             }
         }
@@ -383,6 +385,11 @@ void alpha_sum()
         double model_unc_theta = (n_models > 0) ? std::sqrt(sum_sq_diff_theta / n_models) : 0.0;
         double model_unc_phi = (n_models > 0) ? std::sqrt(sum_sq_diff_phi / n_models) : 0.0;
 
+        // Calculate magnitude from component averages: |α̅| = sqrt(α̅_x² + α̅_y² + α̅_z²)
+        double magnitude_from_components = std::sqrt(default_weighted_ax * default_weighted_ax +
+                                                     default_weighted_ay * default_weighted_ay +
+                                                     default_weighted_az * default_weighted_az);
+
         std::cout << "\n========== Model Uncertainties ==========" << std::endl;
         std::cout << "Model uncertainty α_x: " << (model_unc_ax * 1e3) << " × 10^-3" << std::endl;
         std::cout << "Model uncertainty α_y: " << (model_unc_ay * 1e3) << " × 10^-3" << std::endl;
@@ -390,6 +397,9 @@ void alpha_sum()
         std::cout << "Model uncertainty |α|: " << (model_unc_norm * 1e3) << " × 10^-3" << std::endl;
         std::cout << "Model uncertainty θ: " << model_unc_theta << " rad = " << (model_unc_theta / M_PI) << " π = " << (model_unc_theta * 180.0 / M_PI) << "°" << std::endl;
         std::cout << "Model uncertainty φ: " << model_unc_phi << " rad = " << (model_unc_phi / M_PI) << " π = " << (model_unc_phi * 180.0 / M_PI) << "°" << std::endl;
+        std::cout << "\n|α̅| from components: " << (magnitude_from_components * 1e3) << " × 10^-3" << std::endl;
+        std::cout << "  (calculated as √(α̅_x² + α̅_y² + α̅_z²))" << std::endl;
+        std::cout << "Note: This differs from the averaged |α| = " << (default_weighted_alpha_norm * 1e3) << " × 10^-3" << std::endl;
         std::cout << "=========================================" << std::endl;
 
         // Berechne maximale positive und negative Abweichungen (für systematische Unsicherheiten)
@@ -637,10 +647,10 @@ void alpha_sum()
         std::cout << "  \\centering" << std::endl;
         std::cout << "  \\caption{Polar coordinates of the phase-space averaged polarimeter vector and their deviations from the default model (model 0).}" << std::endl;
         std::cout << "  \\label{tab:polar_coordinates}" << std::endl;
-        std::cout << "  \\begin{tabular}{r|rrrr|rr}" << std::endl;
+        std::cout << "  \\begin{tabular}{r|rr|rr}" << std::endl;
         std::cout << "    \\hline\\hline" << std::endl;
         std::cout << "    \\textbf{Model}"
-                  << " & $\\theta(\\vec{\\alpha})$ [rad] & $\\theta(\\vec{\\alpha})/\\pi$ & $\\phi(\\vec{\\alpha})$ [rad] & $\\phi(\\vec{\\alpha})/\\pi$"
+                  << " & $\\theta(\\vec{\\alpha})$ [rad] & $\\phi(\\vec{\\alpha})$ [rad]"
                   << " & $\\Delta\\theta$ [rad] & $\\Delta\\phi$ [rad] \\\\" << std::endl;
         std::cout << "    \\hline" << std::endl;
 
@@ -648,9 +658,7 @@ void alpha_sum()
         {
             std::cout << "    \\textbf{0}";
             std::cout << " & " << std::fixed << std::setprecision(3) << std::noshowpos << default_theta;
-            std::cout << " & " << (default_theta / M_PI);
             std::cout << " & " << default_phi;
-            std::cout << " & " << (default_phi / M_PI);
             std::cout << " & --- & ---";
             std::cout << " \\\\" << std::endl;
         }
@@ -667,9 +675,7 @@ void alpha_sum()
 
             std::cout << "    \\textbf{" << model_num << "}";
             std::cout << " & " << std::fixed << std::setprecision(3) << std::noshowpos << theta;
-            std::cout << " & " << (theta / M_PI);
             std::cout << " & " << phi;
-            std::cout << " & " << (phi / M_PI);
             std::cout << " & " << std::showpos << delta_theta;
             std::cout << " & " << delta_phi;
             std::cout << " \\\\" << std::endl;
@@ -677,7 +683,7 @@ void alpha_sum()
 
         std::cout << "    \\hline" << std::endl;
         std::cout << "    \\textbf{Model unc.}";
-        std::cout << " & & & & ";
+        std::cout << " & & ";
         std::cout << " & " << std::fixed << std::setprecision(3) << std::noshowpos << model_unc_theta;
         std::cout << " & " << model_unc_phi;
         std::cout << " \\\\" << std::endl;
@@ -733,59 +739,38 @@ void alpha_sum()
         std::cout << "  \\centering" << std::endl;
         std::cout << "  \\caption{Polar coordinates of the phase-space averaged polarimeter vector for model 0 with statistical and systematic uncertainties.}" << std::endl;
         std::cout << "  \\label{tab:model0_polar_uncertainties}" << std::endl;
-        std::cout << "  \\begin{tabular}{lcccc}" << std::endl;
+        std::cout << "  \\begin{tabular}{lcc}" << std::endl;
         std::cout << "    \\hline\\hline" << std::endl;
-        std::cout << "    \\textbf{Component} & \\textbf{Value [rad]} & \\textbf{Value} [$\\pi$] & \\textbf{Stat. [rad]} & \\textbf{Syst. [rad]} \\\\" << std::endl;
+        std::cout << "    \\textbf{Component} & \\textbf{Value [rad]} & \\textbf{Value} [$\\times \\pi$] \\\\" << std::endl;
         std::cout << "    \\hline" << std::endl;
         std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\theta(\\vec{\\alpha})$ & "
-                  << std::fixed << std::setprecision(3) << std::noshowpos << default_theta
-                  << " & " << (default_theta / M_PI)
-                  << " & $\\pm$ " << stat_unc_theta
-                  << " & $_{" << std::showpos << max_neg_theta << "}^{" << max_pos_theta << "}$ \\\\" << std::endl;
+                  << "$" << std::fixed << std::setprecision(3) << std::noshowpos << default_theta
+                  << " \\pm " << stat_unc_theta
+                  << " _{" << std::showpos << max_neg_theta << "}^{" << max_pos_theta << "}$"
+                  << " & "
+                  << "$" << std::noshowpos << std::setprecision(3) << (default_theta / M_PI)
+                  << " \\pm " << (stat_unc_theta / M_PI)
+                  << " _{" << std::showpos << (max_neg_theta / M_PI) << "}^{" << (max_pos_theta / M_PI) << "}$"
+                  << " \\\\" << std::endl;
         std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\phi(\\vec{\\alpha})$ & "
-                  << std::noshowpos << default_phi
-                  << " & " << (default_phi / M_PI)
-                  << " & $\\pm$ " << stat_unc_phi
-                  << " & $_{" << std::showpos << max_neg_phi << "}^{" << max_pos_phi << "}$ \\\\" << std::endl;
+                  << "$" << std::noshowpos << std::setprecision(3) << default_phi
+                  << " \\pm " << stat_unc_phi
+                  << " _{" << std::showpos << max_neg_phi << "}^{" << max_pos_phi << "}$"
+                  << " & "
+                  << "$" << std::noshowpos << (default_phi / M_PI)
+                  << " \\pm " << (stat_unc_phi / M_PI)
+                  << " _{" << std::showpos << (max_neg_phi / M_PI) << "}^{" << (max_pos_phi / M_PI) << "}$"
+                  << " \\\\" << std::endl;
         std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    \\hline\\hline" << std::endl;
         std::cout << "  \\end{tabular}" << std::endl;
         std::cout << "\\end{table}" << std::endl;
         std::cout << "============================================================" << std::endl;
-
-        // Zusätzlich in π
-        std::cout << "\n========== Final Summary Table: Polar Coordinates (pi) ==========" << std::endl;
-        std::cout << "\\begin{table}[htbp]" << std::endl;
-        std::cout << "  \\centering" << std::endl;
-        std::cout << "  \\caption{Polar coordinates of the phase-space averaged polarimeter vector for model 0 with statistical and systematic uncertainties (in units of $\\pi$).}" << std::endl;
-        std::cout << "  \\label{tab:model0_polar_uncertainties_pi}" << std::endl;
-        std::cout << "  \\begin{tabular}{lccc}" << std::endl;
-        std::cout << "    \\hline\\hline" << std::endl;
-        std::cout << "    \\textbf{Component} & \\textbf{Value} [$\\pi$] & \\textbf{Stat.} [$\\pi$] & \\textbf{Syst.} [$\\pi$] \\\\" << std::endl;
-        std::cout << "    \\hline" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
-
-        std::cout << "    $\\theta(\\vec{\\alpha})$ & "
-                  << std::fixed << std::setprecision(3) << std::noshowpos << (default_theta / M_PI)
-                  << " & $\\pm$ " << (stat_unc_theta / M_PI)
-                  << " & $_{" << std::showpos << (max_neg_theta / M_PI) << "}^{" << (max_pos_theta / M_PI) << "}$ \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
-
-        std::cout << "    $\\phi(\\vec{\\alpha})$ & "
-                  << std::noshowpos << (default_phi / M_PI)
-                  << " & $\\pm$ " << (stat_unc_phi / M_PI)
-                  << " & $_{" << std::showpos << (max_neg_phi / M_PI) << "}^{" << (max_pos_phi / M_PI) << "}$ \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
-
-        std::cout << "    \\hline\\hline" << std::endl;
-        std::cout << "  \\end{tabular}" << std::endl;
-        std::cout << "\\end{table}" << std::endl;
-        std::cout << "======================================================================" << std::endl;
     }
 
     std::cout << "Analysis complete!" << std::endl;

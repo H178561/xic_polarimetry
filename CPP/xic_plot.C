@@ -13,8 +13,6 @@
 void xic_plot()
 {
     gStyle->SetOptStat(0);
-    // Set color palette
-    gStyle->SetPalette(kBird);
 
     std::cout << "Loading Xi_c model0 histograms..." << std::endl;
 
@@ -93,35 +91,88 @@ void xic_plot()
 
     std::cout << "Creating plots..." << std::endl;
 
+    // Set NaN bins outside Dalitz region to be invisible
+    // by setting minimum value that will be rendered as white
+    for (int i = 1; i <= hDalitz->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hDalitz->GetNbinsY(); ++j)
+        {
+            double intensity = hDalitz->GetBinContent(i, j);
+            if (std::isnan(intensity) || intensity <= 0)
+            {
+                hDalitz->SetBinContent(i, j, 0);
+            }
+        }
+    }
+
     // 1. Dalitz Plot
     TCanvas *c_dalitz = new TCanvas("c_dalitz", "Dalitz Plot", 900, 800);
     c_dalitz->SetRightMargin(0.15);
-    c_dalitz->SetFillColor(kWhite);
-    gPad->SetFillColor(kWhite);
+    hDalitz->SetMinimum(0.01);
     hDalitz->Draw("COLZ");
     c_dalitz->SaveAs("Plots/model0/dalitz_plot.png");
 
     // 2. Alpha components (3-panel plot)
     TCanvas *c_components = new TCanvas("c_components", "Alpha Components", 2700, 800);
-    c_components->SetFillColor(kWhite);
     c_components->Divide(3, 1);
+
+    // Find global min/max for valid bins only
+    double alpha_min = 1e10;
+    double alpha_max = -1e10;
+    for (int i = 1; i <= hAlphaX->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hAlphaX->GetNbinsY(); ++j)
+        {
+            double intensity = hDalitz->GetBinContent(i, j);
+            if (!std::isnan(intensity) && intensity > 0)
+            {
+                double valX = hAlphaX->GetBinContent(i, j);
+                double valY = hAlphaY->GetBinContent(i, j);
+                double valZ = hAlphaZ->GetBinContent(i, j);
+                if (!std::isnan(valX))
+                {
+                    alpha_min = std::min({alpha_min, valX, valY, valZ});
+                    alpha_max = std::max({alpha_max, valX, valY, valZ});
+                }
+            }
+        }
+    }
+    double alpha_range = std::max(std::abs(alpha_min), std::abs(alpha_max));
+
+    // Set bins outside Dalitz to value below range
+    for (int i = 1; i <= hAlphaX->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hAlphaX->GetNbinsY(); ++j)
+        {
+            double intensity = hDalitz->GetBinContent(i, j);
+            if (std::isnan(intensity) || intensity <= 0)
+            {
+                hAlphaX->SetBinContent(i, j, -alpha_range * 1.5);
+                hAlphaY->SetBinContent(i, j, -alpha_range * 1.5);
+                hAlphaZ->SetBinContent(i, j, -alpha_range * 1.5);
+            }
+        }
+    }
 
     c_components->cd(1);
     gPad->SetRightMargin(0.15);
-    gPad->SetFillColor(kWhite);
     hAlphaX->SetTitle("#Xi_{c}, #alpha_{x}");
+    hAlphaX->SetMinimum(-alpha_range);
+    hAlphaX->SetMaximum(alpha_range);
     hAlphaX->Draw("COLZ");
 
     c_components->cd(2);
     gPad->SetRightMargin(0.15);
-    gPad->SetFillColor(kWhite);
     hAlphaY->SetTitle("#Xi_{c}, #alpha_{y}");
+    hAlphaY->SetMinimum(-alpha_range);
+    hAlphaY->SetMaximum(alpha_range);
     hAlphaY->Draw("COLZ");
 
     c_components->cd(3);
     gPad->SetRightMargin(0.15);
-    gPad->SetFillColor(kWhite);
     hAlphaZ->SetTitle("#Xi_{c}, #alpha_{z}");
+    hAlphaZ->SetMinimum(-alpha_range);
+    hAlphaZ->SetMaximum(alpha_range);
     hAlphaZ->Draw("COLZ");
 
     c_components->SaveAs("Plots/model0/alpha_components.png");
@@ -129,17 +180,28 @@ void xic_plot()
     // 3. Alpha absolute value
     TCanvas *c_alpha_abs = new TCanvas("c_alpha_abs", "Alpha Absolute", 900, 800);
     c_alpha_abs->SetRightMargin(0.15);
-    c_alpha_abs->SetFillColor(kWhite);
-    gPad->SetFillColor(kWhite);
+
+    // Set bins outside Dalitz
+    for (int i = 1; i <= hAlphaAbs->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hAlphaAbs->GetNbinsY(); ++j)
+        {
+            double intensity = hDalitz->GetBinContent(i, j);
+            if (std::isnan(intensity) || intensity <= 0)
+            {
+                hAlphaAbs->SetBinContent(i, j, -0.1);
+            }
+        }
+    }
+
     hAlphaAbs->SetTitle("Polarimetry Magnitude |#alpha| #Xi_{c}");
+    hAlphaAbs->SetMinimum(0);
     hAlphaAbs->Draw("COLZ");
     c_alpha_abs->SaveAs("Plots/model0/alpha_abs.png");
 
     // 4. Vector Field with arrows
     TCanvas *c_vector = new TCanvas("c_vector", "Polarimetry Vector Field", 900, 800);
     c_vector->SetRightMargin(0.15);
-    c_vector->SetFillColor(kWhite);
-    gPad->SetFillColor(kWhite);
     hAlphaAbs->Draw("COLZ");
 
     // Draw arrows
@@ -175,35 +237,126 @@ void xic_plot()
     hAlphaAbs->SetTitle("Polarimetry Vector Field #Xi_{c} (X: #alpha_{x}, Z: #alpha_{z})");
     c_vector->SaveAs("Plots/model0/vectorfield.png");
 
+    // 4b. Vector Field without background (only arrows)
+    TCanvas *c_vector_only = new TCanvas("c_vector_only", "Polarimetry Vector Field - Arrows Only", 900, 800);
+    c_vector_only->SetRightMargin(0.15);
+    
+    // Create empty frame for the plot area
+    TH2D *hFrame = new TH2D("hFrame", "Polarimetry Vector Field #Xi_{c} (X: #alpha_{x}, Z: #alpha_{z}); m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                            nx, xmin, xmax, ny, ymin, ymax);
+    hFrame->SetStats(0);
+    hFrame->Draw();
+
+    // Draw arrows (same as before)
+    for (int i = 1; i <= nx; i += stride)
+    {
+        for (int j = 1; j <= ny; j += stride)
+        {
+            double s23 = hAlphaAbs->GetXaxis()->GetBinCenter(i);
+            double s13 = hAlphaAbs->GetYaxis()->GetBinCenter(j);
+            double ax = hAlphaX->GetBinContent(i, j);
+            double az = hAlphaZ->GetBinContent(i, j);
+            double alpha_abs = hAlphaAbs->GetBinContent(i, j);
+
+            if (alpha_abs > 1e-3)
+            {
+                double scale = 50.0;
+                double arrow_length = base_arrow_length * scale * (alpha_abs / max_alpha_abs);
+                double dx = arrow_length * az / alpha_abs;
+                double dy = arrow_length * ax / alpha_abs;
+
+                TArrow *arrow = new TArrow(s23, s13, s23 + dx, s13 + dy, 0.005, "|>");
+                arrow->SetLineColor(kBlack);
+                arrow->SetLineWidth(1 + (int)(3 * alpha_abs / max_alpha_abs));
+                arrow->Draw();
+            }
+        }
+    }
+
+    c_vector_only->SaveAs("Plots/model0/vectorfield_arrows_only.png");
+
     // 5. I*|alpha|
     TCanvas *c_I_alpha_abs = new TCanvas("c_I_alpha_abs", "I times Alpha Abs", 900, 800);
     c_I_alpha_abs->SetRightMargin(0.15);
-    c_I_alpha_abs->SetFillColor(kWhite);
-    gPad->SetFillColor(kWhite);
+
+    // Set bins outside Dalitz
+    for (int i = 1; i <= hItimesAlphaAbs->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hItimesAlphaAbs->GetNbinsY(); ++j)
+        {
+            double intensity = hDalitz->GetBinContent(i, j);
+            if (std::isnan(intensity) || intensity <= 0)
+            {
+                hItimesAlphaAbs->SetBinContent(i, j, -1);
+            }
+        }
+    }
+
+    hItimesAlphaAbs->SetMinimum(0);
     hItimesAlphaAbs->Draw("COLZ");
     c_I_alpha_abs->SaveAs("Plots/model0/I_times_alpha_abs.png");
 
     // 6. I*alpha components (3-panel plot)
     TCanvas *c_I_components = new TCanvas("c_I_components", "I times Alpha Components", 2700, 800);
-    c_I_components->SetFillColor(kWhite);
     c_I_components->Divide(3, 1);
+
+    // Find global min/max for I*alpha valid bins
+    double Ialpha_min = 1e10;
+    double Ialpha_max = -1e10;
+    for (int i = 1; i <= hItimesAlphaX->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hItimesAlphaX->GetNbinsY(); ++j)
+        {
+            double intensity = hDalitz->GetBinContent(i, j);
+            if (!std::isnan(intensity) && intensity > 0)
+            {
+                double valX = hItimesAlphaX->GetBinContent(i, j);
+                double valY = hItimesAlphaY->GetBinContent(i, j);
+                double valZ = hItimesAlphaZ->GetBinContent(i, j);
+                if (!std::isnan(valX))
+                {
+                    Ialpha_min = std::min({Ialpha_min, valX, valY, valZ});
+                    Ialpha_max = std::max({Ialpha_max, valX, valY, valZ});
+                }
+            }
+        }
+    }
+    double Ialpha_range = std::max(std::abs(Ialpha_min), std::abs(Ialpha_max));
+
+    // Set bins outside Dalitz
+    for (int i = 1; i <= hItimesAlphaX->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hItimesAlphaX->GetNbinsY(); ++j)
+        {
+            double intensity = hDalitz->GetBinContent(i, j);
+            if (std::isnan(intensity) || intensity <= 0)
+            {
+                hItimesAlphaX->SetBinContent(i, j, -Ialpha_range * 1.5);
+                hItimesAlphaY->SetBinContent(i, j, -Ialpha_range * 1.5);
+                hItimesAlphaZ->SetBinContent(i, j, -Ialpha_range * 1.5);
+            }
+        }
+    }
 
     c_I_components->cd(1);
     gPad->SetRightMargin(0.15);
-    gPad->SetFillColor(kWhite);
     hItimesAlphaX->SetTitle("#Xi_{c}, I #times #alpha_{x}");
+    hItimesAlphaX->SetMinimum(-Ialpha_range);
+    hItimesAlphaX->SetMaximum(Ialpha_range);
     hItimesAlphaX->Draw("COLZ");
 
     c_I_components->cd(2);
     gPad->SetRightMargin(0.15);
-    gPad->SetFillColor(kWhite);
     hItimesAlphaY->SetTitle("#Xi_{c}, I #times #alpha_{y}");
+    hItimesAlphaY->SetMinimum(-Ialpha_range);
+    hItimesAlphaY->SetMaximum(Ialpha_range);
     hItimesAlphaY->Draw("COLZ");
 
     c_I_components->cd(3);
     gPad->SetRightMargin(0.15);
-    gPad->SetFillColor(kWhite);
     hItimesAlphaZ->SetTitle("#Xi_{c}, I #times #alpha_{z}");
+    hItimesAlphaZ->SetMinimum(-Ialpha_range);
+    hItimesAlphaZ->SetMaximum(Ialpha_range);
     hItimesAlphaZ->Draw("COLZ");
 
     c_I_components->SaveAs("Plots/model0/I_times_alpha_components.png");
@@ -213,6 +366,7 @@ void xic_plot()
     std::cout << "  - alpha_components.png (3-panel: alpha_x, alpha_y, alpha_z)" << std::endl;
     std::cout << "  - alpha_abs.png (|alpha|)" << std::endl;
     std::cout << "  - vectorfield.png (with arrows)" << std::endl;
+    std::cout << "  - vectorfield_arrows_only.png (arrows only, no background)" << std::endl;
     std::cout << "  - I_times_alpha_abs.png" << std::endl;
     std::cout << "  - I_times_alpha_components.png (3-panel)" << std::endl;
 

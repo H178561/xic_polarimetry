@@ -91,12 +91,6 @@ const std::complex<double> pauli[3][2][2] = {
 // Werte für Spin-1/2
 const double helicities[2] = {-0.5, +0.5};
 
-// Funktion zum Setzen der ROOT Rainbow-Palette mit fließenden Übergängen
-void SetSmoothRainbowPalette() {
-    gStyle->SetPalette(kRainBow);
-    gStyle->SetNumberContours(255);  // Viele Konturen für glatte Übergänge
-}
-
 // Annahme: aligned_amplitude(l0, l1, l2, l3, ...) ist implementiert
 
 std::array<double, 3> compute_polarimetry(
@@ -252,8 +246,8 @@ int main(int argc, char const *argv[])
     }
 
     // Annahme: s1_min, s1_max, s2_min, s2_max sind die Dalitz-Limits
-    int nx = 200;
-    int ny = 200;
+    int nx = 400;
+    int ny = 400;
     // Polarimetrie-Histogramme für jede Komponente und Betrag
     TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                               nx, s23_min, s23_max, ny, s13_min, s13_max);
@@ -363,7 +357,7 @@ int main(int argc, char const *argv[])
 
     // --- Total Polarimetry Vector Field (Quiver-Plot-ähnlich) ---
     // Vektorfeld ohne Hintergrund (nur Pfeile), eingefärbt nach Länge
-    TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 900, 800);
+    TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 800, 800);
     cVec->SetRightMargin(0.15);
 
     // Erstelle einen leeren Frame mit den richtigen Achsengrenzen
@@ -465,9 +459,6 @@ int main(int argc, char const *argv[])
     }
     double alpha_range = std::max(std::abs(alpha_min), std::abs(alpha_max));
 
-    // Setze die Rainbow-Palette mit glatten Übergängen
-    SetSmoothRainbowPalette();
-
     TCanvas *cAlpha = new TCanvas("cAlpha", "", 1200, 400);
     cAlpha->Divide(3, 1);
     cAlpha->cd(1);
@@ -514,39 +505,42 @@ int main(int argc, char const *argv[])
         }
     }
     double Ialpha_range = std::max(std::abs(Ialpha_min), std::abs(Ialpha_max));
+    double newmin = 11000;
 
-    // Setze die Rainbow-Palette mit glatten Übergängen
-    SetSmoothRainbowPalette();
-
-    TCanvas *cIalpha = new TCanvas("cIalpha", "I * Alpha", 1200, 400);
+    TCanvas *cIalpha = new TCanvas("cIalpha", "", 1200, 400);
     cIalpha->Divide(3, 1);
     cIalpha->cd(1);
     gPad->SetRightMargin(0.15);
-    hItimesAlphaX->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
-    hItimesAlphaX->SetMinimum(-Ialpha_range);
-    hItimesAlphaX->SetMaximum(Ialpha_range);
+    hItimesAlphaX->GetZaxis()->SetRangeUser(-newmin, newmin);
+    hItimesAlphaX->SetMinimum(-newmin);
+    hItimesAlphaX->SetMaximum(newmin);
     hItimesAlphaX->SetStats(0);
+    hItimesAlphaX->SetTitle("");
     hItimesAlphaX->Draw("COLZ");
     cIalpha->cd(2);
     gPad->SetRightMargin(0.15);
-    hItimesAlphaY->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
-    hItimesAlphaY->SetMinimum(-Ialpha_range);
-    hItimesAlphaY->SetMaximum(Ialpha_range);
+    hItimesAlphaY->GetZaxis()->SetRangeUser(-newmin, newmin);
+    hItimesAlphaY->SetMinimum(-newmin);
+    hItimesAlphaY->SetMaximum(newmin);
     hItimesAlphaY->SetStats(0);
+    hItimesAlphaY->SetTitle("");
     hItimesAlphaY->Draw("COLZ");
     cIalpha->cd(3);
     gPad->SetRightMargin(0.15);
-    hItimesAlphaZ->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
-    hItimesAlphaZ->SetMinimum(-Ialpha_range);
-    hItimesAlphaZ->SetMaximum(Ialpha_range);
+    hItimesAlphaZ->GetZaxis()->SetRangeUser(-newmin, newmin);
+    hItimesAlphaZ->SetMinimum(-newmin);
+    hItimesAlphaZ->SetMaximum(newmin);
     hItimesAlphaZ->SetStats(0);
+    hItimesAlphaZ->SetTitle("");
     hItimesAlphaZ->Draw("COLZ");
     cIalpha->SaveAs("Plots/Lc_newgrid/polarimetry_Ialpha_lc.png");
 
     // Canvas für Betrag
-    TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 800, 600);
+    TCanvas *cAbs = new TCanvas("cAbs", "", 800, 800);
     hAlphaAbs->Draw("COLZ");
-    hAlphaAbs->SetTitle("L_{c} |#alpha_{x}|, Z: |#alpha_{z}|");
+    hAlphaAbs->SetTitle("");
+    hAlphaAbs->SetStats(0);
+
     cAbs->SaveAs("Plots/Lc_newgrid/polarimetry_abs_lc.png");
     delete cAbs;
 

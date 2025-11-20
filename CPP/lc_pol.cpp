@@ -336,7 +336,7 @@ int main(int argc, char const *argv[])
 
     // --- Total Polarimetry Vector Field (Quiver-Plot-ähnlich) ---
     // Vektorfeld ohne Hintergrund (nur Pfeile), eingefärbt nach Länge
-    TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 900, 800);
+    TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 800, 800);
     cVec->SetRightMargin(0.15);
 
     // Erstelle einen leeren Frame mit den richtigen Achsengrenzen
@@ -346,11 +346,11 @@ int main(int argc, char const *argv[])
     hFrame->Draw();
 
     // Pfeile nur auf grobem Raster, damit es übersichtlich bleibt
-    int stride = 6; // alle 6 Bins ein Pfeil
+    int stride = 12; // alle 6 Bins ein Pfeil
     bool printed = false;
     // Finde den maximalen |α|-Wert für Normierung (wie in Python)
     double max_alpha_abs = hAlphaAbs->GetMaximum();
-    double base_arrow_length = 0.15 * (hAlphaAbs->GetXaxis()->GetXmax() - hAlphaAbs->GetXaxis()->GetXmin()) / hAlphaAbs->GetNbinsX();
+    double base_arrow_length = 0.3 * (hAlphaAbs->GetXaxis()->GetXmax() - hAlphaAbs->GetXaxis()->GetXmin()) / hAlphaAbs->GetNbinsX();
 
     for (int i = 1; i <= hAlphaAbs->GetNbinsX(); i += stride)
     {
