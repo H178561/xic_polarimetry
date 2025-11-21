@@ -394,7 +394,7 @@ int main(int argc, char const *argv[])
     delete cVec;
 
     // Canvas für Dalitz und Polarimetrie
-    TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 800, 600);
+    TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 800, 800);
     c1->cd(1);
     hDalitz2->Draw("COLZ");
 

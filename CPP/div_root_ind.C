@@ -21,7 +21,8 @@ void div_root_ind()
         "model18", "model19", "model20", "model21", "model22", "model23", "model24",
         "model25", "model26",
         "model27", "model28", "model29",
-        "model30", "model31"};
+        "model30",
+        "model31"};
 
     std::cout << "Loading model histograms..." << std::endl;
 
@@ -39,6 +40,7 @@ void div_root_ind()
     TH2D *hRefAlphaZ = (TH2D *)refFile->Get("hAlphaZ");
 
     TH2D *hDalitz = (TH2D *)refFile->Get("dalitz2");
+    double maxintensity = hDalitz->GetMaximum();
 
     if (!hRefAlphaX || !hRefAlphaY || !hRefAlphaZ || !hDalitz)
     {
@@ -90,8 +92,22 @@ void div_root_ind()
                                      "Max |#Delta|#alpha||; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                      nx, xmin, xmax, ny, ymin, ymax);
 
+    TH2D *hMaxDevAlphaX = new TH2D("hMaxDevAlphaX",
+                                   "Max |#Delta#alpha_{x}|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   nx, xmin, xmax, ny, ymin, ymax);
+    TH2D *hMaxDevAlphaY = new TH2D("hMaxDevAlphaY",
+                                   "Max |#Delta#alpha_{y}|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   nx, xmin, xmax, ny, ymin, ymax);
+    TH2D *hMaxDevAlphaZ = new TH2D("hMaxDevAlphaZ",
+                                   "Max |#Delta#alpha_{z}|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                   nx, xmin, xmax, ny, ymin, ymax);
+
     TH2D *hMaxDecIAlphaAbs = new TH2D("hMaxDecIAlphaAbs",
                                       "Max |#Delta(I#times|#alpha|)|/I; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                      nx, xmin, xmax, ny, ymin, ymax);
+
+    TH2D *hMaxDevIntensity = new TH2D("hMaxDevIntensity",
+                                      "Max |#DeltaI|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                       nx, xmin, xmax, ny, ymin, ymax);
 
     // Vektoren zum Speichern der Werte für jedes Bin
@@ -161,7 +177,6 @@ void div_root_ind()
                 }
             }
         }
-
         file->Close();
     }
 
@@ -206,6 +221,11 @@ void div_root_ind()
             double refAlphaAbs = std::sqrt(refX * refX + refY * refY + refZ * refZ);
             double refIAlphaAbs = refIntensity * refAlphaAbs;
 
+            // Speichere Original-Referenzwerte (nicht normiert) für Alpha-Komponenten-Vergleich
+            double refAlphaX_orig = hRefAlphaX->GetBinContent(i, j);
+            double refAlphaY_orig = hRefAlphaY->GetBinContent(i, j);
+            double refAlphaZ_orig = hRefAlphaZ->GetBinContent(i, j);
+
             // Normiere Referenzwerte durch Intensität für α/I Unsicherheiten
             refX /= refIntensity;
             refY /= refIntensity;
@@ -221,6 +241,10 @@ void div_root_ind()
             double maxDevIAlphaZ = 0.0;
             double maxDevAlphaAbs = 0.0;
             double maxDecIAlphaAbs = 0.0;
+            double maxDevAlphaX_comp = 0.0;
+            double maxDevAlphaY_comp = 0.0;
+            double maxDevAlphaZ_comp = 0.0;
+            double maxDevIntensity = 0.0;
             int count = valsX.size();
 
             for (int k = 0; k < count; ++k)
@@ -274,6 +298,22 @@ void div_root_ind()
                 double devIAlphaAbs = std::abs(IAlphaAbs - refIAlphaAbs);
                 if (devIAlphaAbs > maxDecIAlphaAbs)
                     maxDecIAlphaAbs = devIAlphaAbs / refIntensity;
+
+                // Für Alpha-Komponenten einzeln: direkte Abweichung der ursprünglichen Alpha-Werte (ohne I-Normierung)
+                double devAlphaX_comp = std::abs(valsX[k] - refAlphaX_orig);
+                double devAlphaY_comp = std::abs(valsY[k] - refAlphaY_orig);
+                double devAlphaZ_comp = std::abs(valsZ[k] - refAlphaZ_orig);
+                if (devAlphaX_comp > maxDevAlphaX_comp)
+                    maxDevAlphaX_comp = devAlphaX_comp;
+                if (devAlphaY_comp > maxDevAlphaY_comp)
+                    maxDevAlphaY_comp = devAlphaY_comp;
+                if (devAlphaZ_comp > maxDevAlphaZ_comp)
+                    maxDevAlphaZ_comp = devAlphaZ_comp;
+
+                // Für Intensität: Abweichung der Dalitz-Intensität
+                double devIntensity = std::abs(valsI[k] - refIntensity);
+                if (devIntensity > maxDevIntensity)
+                    maxDevIntensity = devIntensity;
             }
 
             // RMS der Abweichungen als Modellunsicherheit
@@ -292,6 +332,10 @@ void div_root_ind()
             hMaxDevIAlphaZ->SetBinContent(i, j, maxDevIAlphaZ);
             hMaxDevAlphaAbs->SetBinContent(i, j, maxDevAlphaAbs);
             hMaxDecIAlphaAbs->SetBinContent(i, j, maxDecIAlphaAbs);
+            hMaxDevAlphaX->SetBinContent(i, j, maxDevAlphaX_comp);
+            hMaxDevAlphaY->SetBinContent(i, j, maxDevAlphaY_comp);
+            hMaxDevAlphaZ->SetBinContent(i, j, maxDevAlphaZ_comp);
+            hMaxDevIntensity->SetBinContent(i, j, maxDevIntensity / maxintensity);
         }
     }
 
@@ -328,42 +372,78 @@ void div_root_ind()
     c1->SaveAs("Plots/modelplots/model_uncertainties_ind.png");
 
     // Canvas für I*alpha Abweichungen
-    TCanvas *c4 = new TCanvas("c4", "I*Alpha Deviations", 1800, 600);
+    TCanvas *c4 = new TCanvas("c4", "I*Alpha Deviations", 2400, 800);
     c4->Divide(3, 1);
     c4->cd(1);
     gPad->SetRightMargin(0.15);
     hMaxDevIAlphaX->SetMaximum(1.0);
-
+    hMaxDevIAlphaX->SetTitle("");
     hMaxDevIAlphaX->Draw("COLZ");
 
     c4->cd(2);
     gPad->SetRightMargin(0.15);
     hMaxDevIAlphaY->SetMaximum(1.0);
+    hMaxDevIAlphaY->SetTitle("");
     hMaxDevIAlphaY->Draw("COLZ");
 
     c4->cd(3);
     gPad->SetRightMargin(0.15);
     hMaxDevIAlphaZ->SetMaximum(1.0);
-
+    hMaxDevIAlphaZ->SetTitle("");
     hMaxDevIAlphaZ->Draw("COLZ");
 
     c4->SaveAs("Plots/modelplots/model_Ialpha_deviations_ind.png");
 
+    // Canvas für maximale Abweichungen der Alpha-Komponenten (ohne I)
+    TCanvas *c7 = new TCanvas("c7", "Max Alpha Component Deviations", 2400, 800);
+    c7->Divide(3, 1);
+
+    c7->cd(1);
+    gPad->SetRightMargin(0.15);
+    hMaxDevAlphaX->SetTitle("");
+    hMaxDevAlphaX->SetMinimum(0.0);
+    hMaxDevAlphaX->SetMaximum(1.6);
+    hMaxDevAlphaX->Draw("COLZ");
+
+    c7->cd(2);
+    gPad->SetRightMargin(0.15);
+    hMaxDevAlphaY->SetTitle("");
+    hMaxDevAlphaY->SetMinimum(0.0);
+    hMaxDevAlphaY->SetMaximum(1.6);
+    hMaxDevAlphaY->Draw("COLZ");
+
+    c7->cd(3);
+    gPad->SetRightMargin(0.15);
+    hMaxDevAlphaZ->SetTitle("");
+    hMaxDevAlphaZ->SetMinimum(0.0);
+    hMaxDevAlphaZ->SetMaximum(1.6);
+    hMaxDevAlphaZ->Draw("COLZ");
+
+    c7->SaveAs("Plots/modelplots/model_alpha_component_deviations.png");
+
+    // Canvas für maximale Intensitäts-Abweichung
+    TCanvas *c8 = new TCanvas("c8", "Max Intensity Deviation", 800, 800);
+    c8->SetRightMargin(0.15);
+    hMaxDevIntensity->SetTitle("");
+    hMaxDevIntensity->SetMaximum(1.0);
+    hMaxDevIntensity->Draw("COLZ");
+    c8->SaveAs("Plots/modelplots/model_intensity_deviation.png");
+
     TCanvas *c6 = new TCanvas("c6", "Alpha Absolute Deviations", 800, 800);
     c6->SetRightMargin(0.15);
-    hMaxDevAlphaAbs->SetTitle("Max |#Delta|#alpha||; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]");
+    hMaxDevAlphaAbs->SetTitle("");
     hMaxDevAlphaAbs->Draw("COLZ");
     c6->SaveAs("Plots/modelplots/model_alphaAbs_deviation_ind.png");
     // Canvas für I*|alpha| Abweichung
-    TCanvas *c5 = new TCanvas("c5", "I*|Alpha| Deviation", 900, 800);
+    TCanvas *c5 = new TCanvas("c5", "I*|Alpha| Deviation", 800, 800);
     c5->SetRightMargin(0.15);
-    hMaxDecIAlphaAbs->SetTitle("Max |#Delta(I#times|#alpha|)|/I; m^{2}(K^{-}#pi^{+}) [GeV^{2}]; m^{2}(pK^{-}) [GeV^{2}]");
+    hMaxDecIAlphaAbs->SetTitle("");
     hMaxDecIAlphaAbs->SetMaximum(1.0);
     hMaxDecIAlphaAbs->Draw("COLZ");
     c5->SaveAs("Plots/modelplots/model_IalphaAbs_deviation_ind.png");
 
     // Separater Plot für maximale Abweichung
-    TCanvas *c3 = new TCanvas("c3", "Maximum Deviation", 900, 800);
+    TCanvas *c3 = new TCanvas("c3", "Maximum Deviation", 800, 800);
     c3->SetRightMargin(0.15);
     hMaxDeviation->SetTitle("Maximum Deviation |#Delta#vec{#alpha}|; m^{2}(K^{-}#pi^{+}) [GeV^{2}]; m^{2}(pK^{-}) [GeV^{2}]");
     hMaxDeviation->Draw("COLZ");
@@ -371,7 +451,7 @@ void div_root_ind()
     c3->SaveAs("Plots/modelplots/max_deviation_ind.png");
 
     // Vektorfeld mit Unsicherheiten
-    TCanvas *c2 = new TCanvas("c2", "Uncertainty Vector Field", 900, 800);
+    TCanvas *c2 = new TCanvas("c2", "Uncertainty Vector Field", 800, 800);
     hUncertaintyTotal->Draw("COLZ");
 
     // Pfeile für Unsicherheitsvektoren zeichnen
@@ -415,6 +495,8 @@ void div_root_ind()
     std::cout << "Done! Results saved to:" << std::endl;
     std::cout << "  - Plots/modelplots/model_uncertainties_ind.png" << std::endl;
     std::cout << "  - Plots/modelplots/model_Ialpha_deviations_ind.png" << std::endl;
+    std::cout << "  - Plots/modelplots/model_alpha_component_deviations.png" << std::endl;
+    std::cout << "  - Plots/modelplots/model_intensity_deviation.png" << std::endl;
     std::cout << "  - Plots/modelplots/model_IalphaAbs_deviation_ind.png" << std::endl;
     std::cout << "  - Plots/modelplots/model_uncertainty_vectorfield_ind.png" << std::endl;
     std::cout << "  - Plots/modelplots/max_deviation_ind.png" << std::endl;
@@ -422,6 +504,7 @@ void div_root_ind()
     std::cout << "Maximum uncertainty (total): " << max_unc << std::endl;
     std::cout << "Maximum deviation from model0: " << hMaxDeviation->GetMaximum() << std::endl;
     std::cout << "Maximum I*|alpha| deviation/I: " << hMaxDecIAlphaAbs->GetMaximum() << std::endl;
+    std::cout << "Maximum intensity deviation: " << hMaxDevIntensity->GetMaximum() << std::endl;
 
     refFile->Close();
     delete c1;
@@ -429,5 +512,8 @@ void div_root_ind()
     delete c3;
     delete c4;
     delete c5;
+    delete c6;
+    delete c7;
+    delete c8;
     delete outFile;
 }

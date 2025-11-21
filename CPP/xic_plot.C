@@ -14,10 +14,17 @@ void xic_plot()
 {
     gStyle->SetOptStat(0);
 
-    std::cout << "Loading Xi_c model0 histograms..." << std::endl;
+    std::string Model = "model29";
+
+    std::cout << "Loading Xi_c " << Model << " histograms..." << std::endl;
+    std::string outputfolder = "Plots/Xic/modelplots/" + Model + "/";
+
+    // Create output directory if it doesn't exist
+    std::string mkdirCommand = "mkdir -p " + outputfolder;
+    system(mkdirCommand.c_str());
 
     // Model0 laden
-    std::string fileName = "Root/model0polarimetry_histograms.root";
+    std::string fileName = "Root/" + Model + "polarimetry_histograms.root";
     TFile *file = TFile::Open(fileName.c_str());
     if (!file || file->IsZombie())
     {
@@ -106,14 +113,15 @@ void xic_plot()
     }
 
     // 1. Dalitz Plot
-    TCanvas *c_dalitz = new TCanvas("c_dalitz", "Dalitz Plot", 900, 800);
+    TCanvas *c_dalitz = new TCanvas("c_dalitz", "Dalitz Plot", 800, 800);
     c_dalitz->SetRightMargin(0.15);
     hDalitz->SetMinimum(0.01);
+    hDalitz->SetTitle("");
     hDalitz->Draw("COLZ");
-    c_dalitz->SaveAs("Plots/model0/dalitz_plot.png");
+    c_dalitz->SaveAs((outputfolder + "dalitz_plot.png").c_str());
 
     // 2. Alpha components (3-panel plot)
-    TCanvas *c_components = new TCanvas("c_components", "Alpha Components", 2700, 800);
+    TCanvas *c_components = new TCanvas("c_components", "Alpha Components", 2400, 800);
     c_components->Divide(3, 1);
 
     // Find global min/max for valid bins only
@@ -156,29 +164,29 @@ void xic_plot()
 
     c_components->cd(1);
     gPad->SetRightMargin(0.15);
-    hAlphaX->SetTitle("#Xi_{c}, #alpha_{x}");
+    hAlphaX->SetTitle("");
     hAlphaX->SetMinimum(-alpha_range);
     hAlphaX->SetMaximum(alpha_range);
     hAlphaX->Draw("COLZ");
 
     c_components->cd(2);
     gPad->SetRightMargin(0.15);
-    hAlphaY->SetTitle("#Xi_{c}, #alpha_{y}");
+    hAlphaY->SetTitle("");
     hAlphaY->SetMinimum(-alpha_range);
     hAlphaY->SetMaximum(alpha_range);
     hAlphaY->Draw("COLZ");
 
     c_components->cd(3);
     gPad->SetRightMargin(0.15);
-    hAlphaZ->SetTitle("#Xi_{c}, #alpha_{z}");
+    hAlphaZ->SetTitle("");
     hAlphaZ->SetMinimum(-alpha_range);
     hAlphaZ->SetMaximum(alpha_range);
     hAlphaZ->Draw("COLZ");
 
-    c_components->SaveAs("Plots/model0/alpha_components.png");
+    c_components->SaveAs((outputfolder + "alpha_components.png").c_str());
 
     // 3. Alpha absolute value
-    TCanvas *c_alpha_abs = new TCanvas("c_alpha_abs", "Alpha Absolute", 900, 800);
+    TCanvas *c_alpha_abs = new TCanvas("c_alpha_abs", "Alpha Absolute", 800, 800);
     c_alpha_abs->SetRightMargin(0.15);
 
     // Set bins outside Dalitz
@@ -194,13 +202,13 @@ void xic_plot()
         }
     }
 
-    hAlphaAbs->SetTitle("Polarimetry Magnitude |#alpha| #Xi_{c}");
+    hAlphaAbs->SetTitle("");
     hAlphaAbs->SetMinimum(0);
     hAlphaAbs->Draw("COLZ");
-    c_alpha_abs->SaveAs("Plots/model0/alpha_abs.png");
+    c_alpha_abs->SaveAs((outputfolder + "alpha_abs.png").c_str());
 
     // 4. Vector Field with arrows
-    TCanvas *c_vector = new TCanvas("c_vector", "Polarimetry Vector Field", 900, 800);
+    TCanvas *c_vector = new TCanvas("c_vector", "Polarimetry Vector Field", 800, 800);
     c_vector->SetRightMargin(0.15);
     hAlphaAbs->Draw("COLZ");
 
@@ -234,16 +242,19 @@ void xic_plot()
         }
     }
 
-    hAlphaAbs->SetTitle("Polarimetry Vector Field #Xi_{c} (X: #alpha_{x}, Z: #alpha_{z})");
-    c_vector->SaveAs("Plots/model0/vectorfield.png");
+    hAlphaAbs->SetTitle("");
+    // Same boundaries as hFrame
+    hAlphaAbs->GetXaxis()->SetRangeUser(xmin - 0.05, xmax + 0.05);
+    hAlphaAbs->GetYaxis()->SetRangeUser(ymin - 0.05, ymax + 0.05);
+    c_vector->SaveAs((outputfolder + "vectorfield.png").c_str());
 
     // 4b. Vector Field without background (only arrows)
-    TCanvas *c_vector_only = new TCanvas("c_vector_only", "Polarimetry Vector Field - Arrows Only", 900, 800);
+    TCanvas *c_vector_only = new TCanvas("c_vector_only", "Polarimetry Vector Field - Arrows Only", 800, 800);
     c_vector_only->SetRightMargin(0.15);
-    
+
     // Create empty frame for the plot area
     TH2D *hFrame = new TH2D("hFrame", "Polarimetry Vector Field #Xi_{c} (X: #alpha_{x}, Z: #alpha_{z}); m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                            nx, xmin, xmax, ny, ymin, ymax);
+                            nx, xmin - 0.05, xmax + 0.05, ny, ymin - 0.05, ymax + 0.05);
     hFrame->SetStats(0);
     hFrame->Draw();
 
@@ -272,11 +283,11 @@ void xic_plot()
             }
         }
     }
-
-    c_vector_only->SaveAs("Plots/model0/vectorfield_arrows_only.png");
+    hFrame->SetTitle("");
+    c_vector_only->SaveAs((outputfolder + "vectorfield_arrows_only.png").c_str());
 
     // 5. I*|alpha|
-    TCanvas *c_I_alpha_abs = new TCanvas("c_I_alpha_abs", "I times Alpha Abs", 900, 800);
+    TCanvas *c_I_alpha_abs = new TCanvas("c_I_alpha_abs", "I times Alpha Abs", 800, 800);
     c_I_alpha_abs->SetRightMargin(0.15);
 
     // Set bins outside Dalitz
@@ -291,13 +302,13 @@ void xic_plot()
             }
         }
     }
-
+    hItimesAlphaAbs->SetTitle("");
     hItimesAlphaAbs->SetMinimum(0);
     hItimesAlphaAbs->Draw("COLZ");
-    c_I_alpha_abs->SaveAs("Plots/model0/I_times_alpha_abs.png");
+    c_I_alpha_abs->SaveAs((outputfolder + "I_times_alpha_abs.png").c_str());
 
     // 6. I*alpha components (3-panel plot)
-    TCanvas *c_I_components = new TCanvas("c_I_components", "I times Alpha Components", 2700, 800);
+    TCanvas *c_I_components = new TCanvas("c_I_components", "I times Alpha Components", 2400, 800);
     c_I_components->Divide(3, 1);
 
     // Find global min/max for I*alpha valid bins
@@ -340,28 +351,28 @@ void xic_plot()
 
     c_I_components->cd(1);
     gPad->SetRightMargin(0.15);
-    hItimesAlphaX->SetTitle("#Xi_{c}, I #times #alpha_{x}");
+    hItimesAlphaX->SetTitle("");
     hItimesAlphaX->SetMinimum(-Ialpha_range);
     hItimesAlphaX->SetMaximum(Ialpha_range);
     hItimesAlphaX->Draw("COLZ");
 
     c_I_components->cd(2);
     gPad->SetRightMargin(0.15);
-    hItimesAlphaY->SetTitle("#Xi_{c}, I #times #alpha_{y}");
+    hItimesAlphaY->SetTitle("");
     hItimesAlphaY->SetMinimum(-Ialpha_range);
     hItimesAlphaY->SetMaximum(Ialpha_range);
     hItimesAlphaY->Draw("COLZ");
 
     c_I_components->cd(3);
     gPad->SetRightMargin(0.15);
-    hItimesAlphaZ->SetTitle("#Xi_{c}, I #times #alpha_{z}");
+    hItimesAlphaZ->SetTitle("");
     hItimesAlphaZ->SetMinimum(-Ialpha_range);
     hItimesAlphaZ->SetMaximum(Ialpha_range);
     hItimesAlphaZ->Draw("COLZ");
 
-    c_I_components->SaveAs("Plots/model0/I_times_alpha_components.png");
+    c_I_components->SaveAs((outputfolder + "I_times_alpha_components.png").c_str());
 
-    std::cout << "\nDone! All plots saved to Plots/model0/:" << std::endl;
+    std::cout << "\nDone! All plots saved to " + outputfolder + ":" << std::endl;
     std::cout << "  - dalitz_plot.png" << std::endl;
     std::cout << "  - alpha_components.png (3-panel: alpha_x, alpha_y, alpha_z)" << std::endl;
     std::cout << "  - alpha_abs.png (|alpha|)" << std::endl;
