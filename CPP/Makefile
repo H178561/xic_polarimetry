@@ -73,6 +73,9 @@ lc_alpha_sum: lc_alpha_sum.cpp
 xic_pol_stat: xic_pol_stat.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+K_star_study: K_star_study.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 .PHONY: clean
 clean:
 	rm -f xic_pol mainXic2pKpi

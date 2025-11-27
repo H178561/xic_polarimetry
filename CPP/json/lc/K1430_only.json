@@ -1,0 +1,484 @@
+{
+  "distributions": [
+    {
+      "name": "default_model",
+      "type": "HadronicUnpolarizedIntensity",
+      "decay_description": {
+        "kinematics": {
+          "initial_state": {
+            "index": 0,
+            "name": "Lc",
+            "spin": "1/2",
+            "mass": 2.28646
+          },
+          "final_state": [
+            {
+              "index": 1,
+              "name": "p",
+              "spin": "1/2",
+              "mass": 0.938272046
+            },
+            {
+              "index": 2,
+              "name": "pi",
+              "spin": "0",
+              "mass": 0.13957018
+            },
+            {
+              "index": 3,
+              "name": "K",
+              "spin": "0",
+              "mass": 0.493677
+            }
+          ]
+        },
+        "reference_topology": [
+          [
+            3,
+            1
+          ],
+          2
+        ],
+        "chains": [
+          {
+            "propagators": [
+              {
+                "spin": "0",
+                "node": [
+                  2,
+                  3
+                ],
+                "parametrization": "K1430_BuggBW"
+              }
+            ],
+            "weight": "-6.71516 + 10.479411i",
+            "vertices": [
+              {
+                "type": "helicity",
+                "helicities": [
+                  "0",
+                  "1/2"
+                ],
+                "node": [
+                  [
+                    2,
+                    3
+                  ],
+                  1
+                ],
+                "formfactor": ""
+              },
+              {
+                "type": "parity",
+                "helicities": [
+                  "0",
+                  "0"
+                ],
+                "parity_factor": "+",
+                "node": [
+                  2,
+                  3
+                ],
+                "formfactor": ""
+              }
+            ],
+            "topology": [
+              [
+                2,
+                3
+              ],
+              1
+            ],
+            "name": "K1430"
+          },
+          {
+            "propagators": [
+              {
+                "spin": "0",
+                "node": [
+                  2,
+                  3
+                ],
+                "parametrization": "K1430_BuggBW"
+              }
+            ],
+            "weight": "0.219754 + 8.741196i",
+            "vertices": [
+              {
+                "type": "helicity",
+                "helicities": [
+                  "0",
+                  "-1/2"
+                ],
+                "node": [
+                  [
+                    2,
+                    3
+                  ],
+                  1
+                ],
+                "formfactor": ""
+              },
+              {
+                "type": "parity",
+                "helicities": [
+                  "0",
+                  "0"
+                ],
+                "parity_factor": "+",
+                "node": [
+                  2,
+                  3
+                ],
+                "formfactor": ""
+              }
+            ],
+            "topology": [
+              [
+                2,
+                3
+              ],
+              1
+            ],
+            "name": "K1430"
+          }
+        ],
+        "appendix": {}
+      },
+      "variables": [
+        {
+          "node": [
+            3,
+            1
+          ],
+          "mass_phi_costheta": [
+            "m_31",
+            "phi_31",
+            "cos_theta_31"
+          ]
+        },
+        {
+          "node": [
+            [
+              3,
+              1
+            ],
+            2
+          ],
+          "mass_phi_costheta": [
+            "m_31_2",
+            "phi_31_2",
+            "cos_theta_31_2"
+          ]
+        }
+      ],
+      "parameters": []
+    }
+  ],
+  "functions": [
+    {
+      "name": "L1405_Flatte",
+      "type": "MultichannelBreitWigner",
+      "x": "m_31_sq",
+      "mass": 1.4051,
+      "channels": [
+        {
+          "gsq": 0.23395150538434703,
+          "ma": 0.938272046,
+          "mb": 0.493677,
+          "l": 0,
+          "d": 0
+        },
+        {
+          "gsq": 0.23395150538434703,
+          "ma": 1.18937,
+          "mb": 0.13957018,
+          "l": 0,
+          "d": 0
+        }
+      ]
+    },
+    {
+      "name": "L1690_BW",
+      "l": 2,
+      "mb": 0.938272046,
+      "type": "BreitWigner",
+      "x": "m_31_sq",
+      "d": 1.5,
+      "mass": 1.69,
+      "ma": 0.493677,
+      "width": 0.07
+    },
+    {
+      "name": "D1232_BW",
+      "l": 1,
+      "mb": 0.13957018,
+      "type": "BreitWigner",
+      "x": "m_12_sq",
+      "d": 1.5,
+      "mass": 1.232,
+      "ma": 0.938272046,
+      "width": 0.117
+    },
+    {
+      "name": "L1520_BW",
+      "l": 2,
+      "mb": 0.938272046,
+      "type": "BreitWigner",
+      "x": "m_31_sq",
+      "d": 1.5,
+      "mass": 1.518467,
+      "ma": 0.493677,
+      "width": 0.015195
+    },
+    {
+      "name": "L1600_BW",
+      "l": 1,
+      "mb": 0.938272046,
+      "type": "BreitWigner",
+      "x": "m_31_sq",
+      "d": 1.5,
+      "mass": 1.63,
+      "ma": 0.493677,
+      "width": 0.25
+    },
+    {
+      "name": "L2000_BW",
+      "l": 0,
+      "mb": 0.938272046,
+      "type": "BreitWigner",
+      "x": "m_31_sq",
+      "d": 1.5,
+      "mass": 1.98819,
+      "ma": 0.493677,
+      "width": 0.17926
+    },
+    {
+      "name": "D1600_BW",
+      "l": 1,
+      "mb": 0.13957018,
+      "type": "BreitWigner",
+      "x": "m_12_sq",
+      "d": 1.5,
+      "mass": 1.64,
+      "ma": 0.938272046,
+      "width": 0.3
+    },
+    {
+      "name": "D1700_BW",
+      "l": 2,
+      "mb": 0.13957018,
+      "type": "BreitWigner",
+      "x": "m_12_sq",
+      "d": 1.5,
+      "mass": 1.69,
+      "ma": 0.938272046,
+      "width": 0.38
+    },
+    {
+      "name": "K892_BW",
+      "l": 1,
+      "mb": 0.493677,
+      "type": "BreitWigner",
+      "x": "m_23_sq",
+      "d": 1.5,
+      "mass": 0.8955,
+      "ma": 0.13957018,
+      "width": 0.047299999999999995
+    },
+    {
+      "name": "K700_BuggBW",
+      "type": "generic_function",
+      "expression": "1/(0.824^2 - \u03c3 - i * 0.824 * (\u03c3 - 0.23397706275638377) / (0.824^2 - 0.23397706275638377) * 0.478 * exp(-0.941060 * \u03c3))"
+    },
+    {
+      "name": "K1430_BuggBW",
+      "type": "generic_function",
+      "expression": "1/(1.375^2 - \u03c3 - i * 1.375 * (\u03c3 - 0.23397706275638377) / (1.375^2 - 0.23397706275638377) * 0.190 * exp(-0.020981 * \u03c3))"
+    },
+    {
+      "name": "L1670_BW",
+      "l": 0,
+      "mb": 0.938272046,
+      "type": "BreitWigner",
+      "x": "m_31_sq",
+      "d": 1.5,
+      "mass": 1.67,
+      "ma": 0.493677,
+      "width": 0.03
+    },
+    {
+      "name": "BlattWeisskopf_resonance_l1",
+      "type": "BlattWeisskopf",
+      "radius": 1.5,
+      "l": 1
+    },
+    {
+      "name": "BlattWeisskopf_resonance_l2",
+      "type": "BlattWeisskopf",
+      "radius": 1.5,
+      "l": 2
+    },
+    {
+      "name": "BlattWeisskopf_b_decay_l1",
+      "type": "BlattWeisskopf",
+      "radius": 5.0,
+      "l": 1
+    }
+  ],
+  "domains": [
+    {
+      "name": "default",
+      "type": "product_domain",
+      "axes": [
+        {
+          "name": "cos_theta_12",
+          "min": -1.0,
+          "max": 1.0
+        },
+        {
+          "name": "phi_12",
+          "min": -3.14,
+          "max": 3.14
+        },
+        {
+          "name": "m_12",
+          "min": 1.0,
+          "max": 5.5
+        },
+        {
+          "name": "cos_theta_12_3",
+          "min": -1.0,
+          "max": 1.0
+        },
+        {
+          "name": "phi_12_3",
+          "min": -3.14,
+          "max": 3.14
+        },
+        {
+          "name": "m_12_3",
+          "min": 1.0,
+          "max": 5.5
+        }
+      ]
+    }
+  ],
+  "misc": {
+    "amplitude_model_checksums": [
+      {
+        "point": "validation_point",
+        "distribution": "default_model",
+        "value": 9345.853380852355
+      },
+      {
+        "point": "validation_point_m31sq",
+        "distribution": "L1405_Flatte",
+        "value": "-0.7480602620708737 + 0.22521439829964163i"
+      },
+      {
+        "point": "validation_point_m31sq",
+        "distribution": "L1690_BW",
+        "value": "-1.856393035564509 + 1.3970917949874666i"
+      },
+      {
+        "point": "validation_point_m12sq",
+        "distribution": "D1232_BW",
+        "value": "-0.37559145211964445 + 0.2867197317591275i"
+      },
+      {
+        "point": "validation_point_m31sq",
+        "distribution": "L1520_BW",
+        "value": "-0.6519026717262323 + 0.5513711741076602i"
+      },
+      {
+        "point": "validation_point_m31sq",
+        "distribution": "L1600_BW",
+        "value": "-0.5711605382444855 + 0.8517294114907099i"
+      },
+      {
+        "point": "validation_point_m31sq",
+        "distribution": "L2000_BW",
+        "value": "1.1399027771220511 + 0.46329136172829i"
+      },
+      {
+        "point": "validation_point_m12sq",
+        "distribution": "D1600_BW",
+        "value": "-0.7542612203250671 + 0.953349114487552i"
+      },
+      {
+        "point": "validation_point_m12sq",
+        "distribution": "D1700_BW",
+        "value": "-0.32420527030886465 + 0.9152170090261661i"
+      },
+      {
+        "point": "validation_point_m23sq",
+        "distribution": "K892_BW",
+        "value": "-1.6160420072107298 + 0.30076446839110044i"
+      },
+      {
+        "point": "validation_point_m31sq",
+        "distribution": "L1670_BW",
+        "value": "-2.383989898030206 + 0.34006358781864954i"
+      }
+    ]
+  },
+  "parameter_points": [
+    {
+      "name": "validation_point",
+      "parameters": [
+        {
+          "name": "cos_theta_31",
+          "value": -0.2309352648098208
+        },
+        {
+          "name": "phi_31",
+          "value": 0.0
+        },
+        {
+          "name": "m_31",
+          "value": 1.9101377207489973
+        },
+        {
+          "name": "cos_theta_31_2",
+          "value": 0.0
+        },
+        {
+          "name": "phi_31_2",
+          "value": 0.0
+        },
+        {
+          "name": "m_31_2",
+          "value": 2.28646
+        }
+      ]
+    },
+    {
+      "name": "validation_point_m12sq",
+      "parameters": [
+        {
+          "name": "m_12_sq",
+          "value": 3.2
+        }
+      ]
+    },
+    {
+      "name": "validation_point_m23sq",
+      "parameters": [
+        {
+          "name": "m_23_sq",
+          "value": 1.4
+        }
+      ]
+    },
+    {
+      "name": "validation_point_m31sq",
+      "parameters": [
+        {
+          "name": "m_31_sq",
+          "value": 3.2
+        }
+      ]
+    }
+  ]
+}

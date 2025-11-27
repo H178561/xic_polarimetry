@@ -110,6 +110,10 @@ void div_root_ind()
                                       "Max |#DeltaI|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                       nx, xmin, xmax, ny, ymin, ymax);
 
+    TH2D *hMaxDevIntensityNorm = new TH2D("hMaxDevIntensityNorm",
+                                          "Max |#DeltaI|/I; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                          nx, xmin, xmax, ny, ymin, ymax);
+
     // Vektoren zum Speichern der Werte für jedes Bin
     std::vector<std::vector<std::vector<double>>> alphaX_values(nx + 1,
                                                                 std::vector<std::vector<double>>(ny + 1));
@@ -336,6 +340,7 @@ void div_root_ind()
             hMaxDevAlphaY->SetBinContent(i, j, maxDevAlphaY_comp);
             hMaxDevAlphaZ->SetBinContent(i, j, maxDevAlphaZ_comp);
             hMaxDevIntensity->SetBinContent(i, j, maxDevIntensity / maxintensity);
+            hMaxDevIntensityNorm->SetBinContent(i, j, maxDevIntensity / refIntensity);
         }
     }
 
@@ -428,6 +433,13 @@ void div_root_ind()
     hMaxDevIntensity->SetMaximum(1.0);
     hMaxDevIntensity->Draw("COLZ");
     c8->SaveAs("Plots/modelplots/model_intensity_deviation.png");
+
+    // Intensität Abweichung normiert auf Bin-Intensität
+    TCanvas *c9 = new TCanvas("c9", "Max Intensity Deviation Normalized", 800, 800);
+    c9->SetRightMargin(0.15);
+    hMaxDevIntensityNorm->SetTitle("");
+    hMaxDevIntensityNorm->Draw("COLZ");
+    c9->SaveAs("Plots/modelplots/model_intensity_deviation_normalized.png");
 
     TCanvas *c6 = new TCanvas("c6", "Alpha Absolute Deviations", 800, 800);
     c6->SetRightMargin(0.15);

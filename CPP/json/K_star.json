@@ -1,0 +1,291 @@
+{
+  "parameter_points": [
+    {
+      "name": "validation_point",
+      "parameters": [
+        {
+          "name": "cos_theta_31",
+          "value": -0.2309352648098208
+        },
+        {
+          "name": "phi_31",
+          "value": 0.0
+        },
+        {
+          "name": "m_31",
+          "value": 1.9101377207489973
+        },
+        {
+          "name": "cos_theta_31_2",
+          "value": 0.0
+        },
+        {
+          "name": "phi_31_2",
+          "value": 0.0
+        },
+        {
+          "name": "m_31_2",
+          "value": 2.46794
+        }
+      ]
+    },
+    {
+      "name": "validation_point_m12sq",
+      "parameters": [
+        {
+          "name": "m_12_sq",
+          "value": 3.2
+        }
+      ]
+    },
+    {
+      "name": "validation_point_m23sq",
+      "parameters": [
+        {
+          "name": "m_23_sq",
+          "value": 1.4
+        }
+      ]
+    },
+    {
+      "name": "validation_point_m31sq",
+      "parameters": [
+        {
+          "name": "m_31_sq",
+          "value": 3.2
+        }
+      ]
+    }
+  ],
+  "distributions": [
+    {
+      "name": "default_model",
+      "variables": [
+        {
+          "node": [3, 1],
+          "mass_phi_costheta": ["m_31", "phi_31", "cos_theta_31"]
+        },
+        {
+          "node": [[3, 1], 2],
+          "mass_phi_costheta": ["m_31_2", "phi_31_2", "cos_theta_31_2"]
+        }
+      ],
+      "parameters": [],
+      "decay_description": {
+        "kinematics": {
+          "initial_state": {
+            "index": 0,
+            "spin": "1/2",
+            "name": "X",
+            "mass": 2.46794
+          },
+          "final_state": [
+            {
+              "index": 1,
+              "spin": "1/2",
+              "name": "A",
+              "mass": 0.93827208
+            },
+            {
+              "index": 2,
+              "spin": "0",
+              "name": "B",
+              "mass": 0.13957060999999998
+            },
+            {
+              "index": 3,
+              "spin": "0",
+              "name": "C",
+              "mass": 0.49367700000000003
+            }
+          ]
+        },
+        "reference_topology": [[3, 1], 2],
+        "chains": [
+          {
+            "propagators": [
+              {
+                "spin": "1",
+                "node": [2, 3],
+                "parametrization": "K(892)_BWminL"
+              }
+            ],
+            "weight": "-0.1389930358555181 - 0.6950627514730835i",
+            "vertices": [
+              {
+                "type": "helicity",
+                "helicities": ["0", "1/2"],
+                "node": [[2, 3], 1],
+                "formfactor": "BlattWeisskopf_b_decay_l0"
+              },
+              {
+                "type": "parity",
+                "helicities": ["0", "0"],
+                "parity_factor": "+",
+                "node": [2, 3],
+                "formfactor": "BlattWeisskopf_resonance_l1"
+              }
+            ],
+            "topology": [[2, 3], 1],
+            "name": "K(892)"
+          },
+          {
+            "propagators": [
+              {
+                "spin": "1",
+                "node": [2, 3],
+                "parametrization": "K(892)_BWminL"
+              }
+            ],
+            "weight": "0.5773502691896258 + 0.0i",
+            "vertices": [
+              {
+                "type": "helicity",
+                "helicities": ["0", "-1/2"],
+                "node": [[2, 3], 1],
+                "formfactor": "BlattWeisskopf_b_decay_l0"
+              },
+              {
+                "type": "parity",
+                "helicities": ["0", "0"],
+                "parity_factor": "+",
+                "node": [2, 3],
+                "formfactor": "BlattWeisskopf_resonance_l1"
+              }
+            ],
+            "topology": [[2, 3], 1],
+            "name": "K(892)"
+          },
+          {
+            "propagators": [
+              {
+                "spin": "1",
+                "node": [2, 3],
+                "parametrization": "K(892)_BWminL"
+              }
+            ],
+            "weight": "1.096874290117757 + 0.30003276909031124i",
+            "vertices": [
+              {
+                "type": "helicity",
+                "helicities": ["-1", "-1/2"],
+                "node": [[2, 3], 1],
+                "formfactor": "BlattWeisskopf_b_decay_l0"
+              },
+              {
+                "type": "parity",
+                "helicities": ["0", "0"],
+                "parity_factor": "+",
+                "node": [2, 3],
+                "formfactor": "BlattWeisskopf_resonance_l1"
+              }
+            ],
+            "topology": [[2, 3], 1],
+            "name": "K(892)"
+          },
+          {
+            "propagators": [
+              {
+                "spin": "1",
+                "node": [2, 3],
+                "parametrization": "K(892)_BWminL"
+              }
+            ],
+            "weight": "-0.598791326136521 + 0.10881378258443797i",
+            "vertices": [
+              {
+                "type": "helicity",
+                "helicities": ["1", "1/2"],
+                "node": [[2, 3], 1],
+                "formfactor": "BlattWeisskopf_b_decay_l0"
+              },
+              {
+                "type": "parity",
+                "helicities": ["0", "0"],
+                "parity_factor": "+",
+                "node": [2, 3],
+                "formfactor": "BlattWeisskopf_resonance_l1"
+              }
+            ],
+            "topology": [[2, 3], 1],
+            "name": "K(892)"
+          }
+        ]
+      },
+      "type": "HadronicUnpolarizedIntensity"
+    }
+  ],
+  "misc": {
+    "amplitude_model_checksums": [
+      {
+        "point": "validation_point",
+        "distribution": "default_model",
+        "value": 9345.853380852355
+      },
+      {
+        "point": "validation_point_m23sq",
+        "distribution": "K(892)_BWminL",
+        "value": "-2.3515512561617675 + 0.43765178726220544im"
+      }
+    ]
+  },
+  "functions": [
+    {
+      "mk": 0.93827208,
+      "m2": 0.49367700000000003,
+      "x": "m_23_sq",
+      "minL": 0,
+      "m1": 0.13957060999999998,
+      "width": 0.047299999999999995,
+      "l": 1,
+      "name": "K(892)_BWminL",
+      "mass": 0.8955,
+      "m0": 2.46794,
+      "type": "BreitWignerMinL"
+    },
+    {
+      "name": "BlattWeisskopf_resonance_l3",
+      "radius": 1.5,
+      "l": 3,
+      "type": "BlattWeisskopf"
+    }
+  ],
+  "domains": [
+    {
+      "name": "default",
+      "axes": [
+        {
+          "name": "cos_theta_31",
+          "max": 1.0,
+          "min": -1.0
+        },
+        {
+          "name": "phi_31",
+          "max": 3.14,
+          "min": -3.14
+        },
+        {
+          "name": "m_31",
+          "max": 2.32836982,
+          "min": 1.431949046
+        },
+        {
+          "name": "cos_theta_31_2",
+          "max": 1.0,
+          "min": -1.0
+        },
+        {
+          "name": "phi_31_2",
+          "max": 3.14,
+          "min": -3.14
+        },
+        {
+          "name": "m_31_2",
+          "max": 2.46794,
+          "min": 1.571519226
+        }
+      ],
+      "type": "product_domain"
+    }
+  ]
+}

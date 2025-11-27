@@ -29,6 +29,8 @@ void stat_root()
     TH2D *hRefAlphaZ = (TH2D *)refFile->Get("hAlphaZ");
     TH2D *hDalitz = (TH2D *)refFile->Get("dalitz2");
 
+    double maxintensity = hDalitz->GetMaximum();
+
     if (!hRefAlphaX || !hRefAlphaY || !hRefAlphaZ || !hDalitz)
     {
         std::cerr << "Error: Could not load reference histograms from " << refFileName << std::endl;
@@ -94,6 +96,10 @@ void stat_root()
     TH2D *hStatUncIntensity = new TH2D("hStatUncIntensity",
                                        "#sigma(I); m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
                                        nx, xmin, xmax, ny, ymin, ymax);
+
+    TH2D *hStatUncIntensityPercent = new TH2D("hStatUncIntensityPercent",
+                                              "#sigma(I)/I_{max} [%]; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
+                                              nx, xmin, xmax, ny, ymin, ymax);
 
     // Vektoren zum Speichern der Werte für jedes Bin
     std::vector<std::vector<std::vector<double>>> alphaX_values(nx + 1,
@@ -304,6 +310,7 @@ void stat_root()
             hStatUncAlphaZ->SetBinContent(i, j, statUncZ);
             hStatUncAlphaAbs->SetBinContent(i, j, statUncAlphaAbs);
             hStatUncIntensity->SetBinContent(i, j, statUncI / refIntensity);
+            hStatUncIntensityPercent->SetBinContent(i, j, statUncI / maxintensity);
         }
     }
 
@@ -419,6 +426,13 @@ void stat_root()
     hStatUncIntensity->SetTitle("");
     hStatUncIntensity->Draw("COLZ");
     c8->SaveAs("Plots/stat_uncertainty/stat_intensity_uncertainty.png");
+
+    // Intensität statistische Unsicherheit in Prozent
+    TCanvas *c9 = new TCanvas("c9", "Intensity Statistical Uncertainty (%)", 800, 800);
+    c9->SetRightMargin(0.15);
+    hStatUncIntensityPercent->SetTitle("");
+    hStatUncIntensityPercent->Draw("COLZ");
+    c9->SaveAs("Plots/stat_uncertainty/stat_intensity_uncertainty_percent.png");
 
     // Vektorfeld mit statistischen Unsicherheiten
     TCanvas *c2 = new TCanvas("c2", "Statistical Uncertainty Vector Field", 800, 800);
