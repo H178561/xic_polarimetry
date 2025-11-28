@@ -4,6 +4,8 @@
 #include <nlohmann/json.hpp>
 #include <iostream>
 #include <fstream>
+#include <filesystem>
+#include <algorithm>
 #include <unistd.h> // Für getcwd
 #include <cmath>
 #include "TFile.h"
@@ -11,6 +13,8 @@
 #include "TH2D.h"
 #include "TCanvas.h"
 #include "TArrow.h"
+
+namespace fs = std::filesystem;
 
 // Berechnet die drei Mandelstam-Invarianten aus zwei gegebenen und den Massen (analog zu Julia)
 // Falls eine der drei Invarianten < 0 ist, wird sie aus den anderen beiden und sum(ms^2) berechnet
@@ -135,8 +139,44 @@ int main(int argc, char const *argv[])
     std::string jsonFileFolderPath = "json/xic_resonances";
     // look which files are in the folder, do the calculation for all files in there
     
-
+    // Collect all JSON files from the folder
+    std::vector<std::string> jsonFiles;
+    for (const auto& entry : fs::directory_iterator(jsonFileFolderPath))
+    {
+        if (entry.is_regular_file() && entry.path().extension() == ".json")
+        {
+            jsonFiles.push_back(entry.path().string());
+        }
+    }
     
+    // Sort files for consistent ordering
+    std::sort(jsonFiles.begin(), jsonFiles.end());
+    
+    std::cout << "Found " << jsonFiles.size() << " JSON files to process:" << std::endl;
+    for (const auto& jsonFile : jsonFiles)
+    {
+        std::cout << "  - " << jsonFile << std::endl;
+    }
+    std::cout << std::endl;
+
+    // Process each resonance file
+    for (const auto& jsonFilePath : jsonFiles)
+    {
+        // Extract resonance name from filename (e.g., "K892_only.json" -> "K892")
+        std::string filename = fs::path(jsonFilePath).stem().string();
+        // Remove "_only" suffix if present
+        std::string resonanceName = filename;
+        size_t pos = resonanceName.find("_only");
+        if (pos != std::string::npos)
+        {
+            resonanceName = resonanceName.substr(0, pos);
+        }
+        
+        std::cout << "\n========================================" << std::endl;
+        std::cout << "Processing resonance: " << resonanceName << std::endl;
+        std::cout << "File: " << jsonFilePath << std::endl;
+        std::cout << "========================================\n" << std::endl;
+
     //      JSON-Datei laden
     std::ifstream file(jsonFilePath);
 
@@ -148,6 +188,7 @@ int main(int argc, char const *argv[])
                   << getcwd(buf, sizeof(buf)) << std::endl;
         EvtGenReport(EVTGEN_INFO, "EvtGen")
             << "Konnte die JSON-Datei nicht öffnen!" << std::endl;
+        continue; // Skip to next file
     }
 
     json decayData;
@@ -159,6 +200,7 @@ int main(int argc, char const *argv[])
     {
         EvtGenReport(EVTGEN_ERROR, "EvtGen")
             << "Error parsing JSON file: " << e.what() << std::endl;
+        continue; // Skip to next file
     }
 
     EvtThreeBodyDecays decayer;
@@ -381,9 +423,13 @@ int main(int argc, char const *argv[])
             }
         }
     }
-    hAlphaAbs->SetTitle("Total Polarimetry Vector Field #Xi_{c} (X: #alpha_{x}, Z: #alpha_{z})");
+    hAlphaAbs->SetTitle(("Total Polarimetry Vector Field #Xi_{c} " + resonanceName + " (X: #alpha_{x}, Z: #alpha_{z})").c_str());
 
-    cVec->SaveAs("Plots/Xic/Kstar/polarimetry_vectorfield.png");
+    // Create output directory for this resonance
+    std::string outputDir = "Plots/Xic/resonances/" + resonanceName;
+    fs::create_directories(outputDir);
+
+    cVec->SaveAs((outputDir + "/polarimetry_vectorfield.png").c_str());
     delete cVec;
 
     // Canvas für Dalitz und Polarimetrie
@@ -391,7 +437,7 @@ int main(int argc, char const *argv[])
     c1->cd(1);
     hDalitz2->Draw("COLZ");
 
-    c1->SaveAs("Plots/Xic/Kstar/dalitz_plot.png");
+    c1->SaveAs((outputDir + "/dalitz_plot.png").c_str());
     delete c1;
     delete hDalitz;
 
@@ -412,7 +458,7 @@ int main(int argc, char const *argv[])
     cAlpha->cd(3);
     hAlphaZ->GetZaxis()->SetRangeUser(-alpha_range, alpha_range);
     hAlphaZ->Draw("COLZ");
-    cAlpha->SaveAs("Plots/Xic/Kstar/polarimetry_components.png");
+    cAlpha->SaveAs((outputDir + "/polarimetry_components.png").c_str());
     delete cAlpha;
 
     // Canvas für I * Alpha mit einheitlicher Skala
@@ -432,13 +478,14 @@ int main(int argc, char const *argv[])
     cIalpha->cd(3);
     hItimesAlphaZ->GetZaxis()->SetRangeUser(-Ialpha_range, Ialpha_range);
     hItimesAlphaZ->Draw("COLZ");
-    cIalpha->SaveAs("Plots/Xic/Kstar/polarimetry_Ialpha.png");
+    cIalpha->SaveAs((outputDir + "/polarimetry_Ialpha.png").c_str());
+    delete cIalpha;
 
     // Canvas für Betrag
     TCanvas *cAbs = new TCanvas("cAbs", "|Alpha|", 800, 600);
     hAlphaAbs->Draw("COLZ");
-    hAlphaAbs->SetTitle("Polarimetry Magnitude |#alpha| #Xi_{c}");
-    cAbs->SaveAs("Plots/Xic/Kstar/polarimetry_abs.png");
+    hAlphaAbs->SetTitle(("Polarimetry Magnitude |#alpha| #Xi_{c} " + resonanceName).c_str());
+    cAbs->SaveAs((outputDir + "/polarimetry_abs.png").c_str());
 
     // Calculate phase-space averaged alpha values (weighted by intensity)
     double weighted_ax = 0.0;
@@ -487,7 +534,7 @@ int main(int argc, char const *argv[])
         double theta = std::acos(avg_az / magnitude_from_components);
         double phi = M_PI - std::atan2(avg_ay, -avg_ax);
 
-        std::cout << "\n========== Phase-Space Averaged Polarimetry ==========" << std::endl;
+        std::cout << "\n========== Phase-Space Averaged Polarimetry for " << resonanceName << " ==========" << std::endl;
         std::cout << "Weighted average alpha_x: " << avg_ax << " = " << (avg_ax * 1e3) << " × 10^-3" << std::endl;
         std::cout << "Weighted average alpha_y: " << avg_ay << " = " << (avg_ay * 1e3) << " × 10^-3" << std::endl;
         std::cout << "Weighted average alpha_z: " << avg_az << " = " << (avg_az * 1e3) << " × 10^-3" << std::endl;
@@ -519,5 +566,15 @@ int main(int argc, char const *argv[])
     delete hAlphaZ;
     delete hAlphaAbs;
     delete hDalitz2;
+    delete hItimesAlphaX;
+    delete hItimesAlphaY;
+    delete hItimesAlphaZ;
+
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Completed processing resonance: " << resonanceName << std::endl;
+    std::cout << "========================================\n" << std::endl;
+
+    } // end of for loop over jsonFiles
+
     return 0;
 }
