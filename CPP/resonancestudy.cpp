@@ -6,7 +6,6 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
-#include <unistd.h> // Für getcwd
 #include <cmath>
 #include "TFile.h"
 #include "TH1D.h"
@@ -183,9 +182,8 @@ int main(int argc, char const *argv[])
     if (!file)
     {
         // Zeige den aktuellen Arbeitsordner an, um Probleme mit dem Dateizugriff zu diagnostizieren
-        char buf[256];
         std::cout << "Fehler beim Öffnen der Datei! Aktueller Pfad: "
-                  << getcwd(buf, sizeof(buf)) << std::endl;
+                  << fs::current_path().string() << std::endl;
         EvtGenReport(EVTGEN_INFO, "EvtGen")
             << "Konnte die JSON-Datei nicht öffnen!" << std::endl;
         continue; // Skip to next file
