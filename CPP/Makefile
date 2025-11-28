@@ -76,6 +76,9 @@ xic_pol_stat: xic_pol_stat.cpp
 K_star_study: K_star_study.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+resonancestudy: resonancestudy.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 .PHONY: clean
 clean:
 	rm -f xic_pol mainXic2pKpi

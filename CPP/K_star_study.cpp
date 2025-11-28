@@ -135,8 +135,8 @@ int main(int argc, char const *argv[])
     std::string jsonFilePath = "json/model0.json";
     jsonFilePath = "json/K_star.json";
     // jsonFilePath = "json/lc2ppik-lhcb-2683025(1).json";
-    // jsonFilePath = "json/lc/K_star_lc.json";
-    // jsonFilePath = "json/lc/D1600_only.json";
+    jsonFilePath = "json/lc/K_star_lc.json";
+    jsonFilePath = "json/lc/D1600_only.json";
     //      JSON-Datei laden
     std::ifstream file(jsonFilePath);
 
