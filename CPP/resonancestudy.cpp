@@ -4,7 +4,8 @@
 #include <nlohmann/json.hpp>
 #include <iostream>
 #include <fstream>
-#include <unistd.h> // Für getcwd
+#include <filesystem>
+#include <algorithm>
 #include <cmath>
 #include <filesystem> // Für Dateisystem-Operationen
 #include <set>        // Für std::set

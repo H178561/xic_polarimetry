@@ -79,6 +79,9 @@ K_star_study: K_star_study.cpp
 resonancestudy: resonancestudy.cpp
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+read_polarimetry_uncertainties: read_polarimetry_uncertainties.cpp
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
 .PHONY: clean
 clean:
 	rm -f xic_pol mainXic2pKpi
