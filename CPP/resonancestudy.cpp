@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
+#include <unistd.h>   // Für getcwd
 #include <filesystem> // Für Dateisystem-Operationen
 #include <set>        // Für std::set
 #include <map>        // Für std::map
@@ -316,12 +317,12 @@ int main(int argc, char const *argv[])
     // Schleife über alle zu verarbeitenden Resonanzen
     auto overall_start_time = std::chrono::steady_clock::now();
     int resonance_counter = 0;
-    
+
     for (const auto &resonanceName : resonancesToProcess)
     {
         resonance_counter++;
         auto resonance_start_time = std::chrono::steady_clock::now();
-        
+
         std::string fileName = resonanceName;
         // Ersetze Klammern und Sonderzeichen für Dateinamen
         std::replace(fileName.begin(), fileName.end(), '(', '_');
@@ -330,22 +331,26 @@ int main(int argc, char const *argv[])
 
         std::cout << "\n========================================" << std::endl;
         std::cout << "[" << resonance_counter << "/" << resonancesToProcess.size() << "] Verarbeite: " << resonanceName << std::endl;
-        
+
         // Zeitabschätzung
-        if (resonance_counter > 1) {
+        if (resonance_counter > 1)
+        {
             auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
-                resonance_start_time - overall_start_time).count();
+                               resonance_start_time - overall_start_time)
+                               .count();
             double avg_time_per_resonance = elapsed / double(resonance_counter - 1);
             int remaining_resonances = resonancesToProcess.size() - resonance_counter + 1;
             int estimated_remaining_seconds = int(avg_time_per_resonance * remaining_resonances);
-            
+
             int hours = estimated_remaining_seconds / 3600;
             int minutes = (estimated_remaining_seconds % 3600) / 60;
             int seconds = estimated_remaining_seconds % 60;
-            
+
             std::cout << "Geschätzte verbleibende Zeit: ";
-            if (hours > 0) std::cout << hours << "h ";
-            if (minutes > 0 || hours > 0) std::cout << minutes << "m ";
+            if (hours > 0)
+                std::cout << hours << "h ";
+            if (minutes > 0 || hours > 0)
+                std::cout << minutes << "m ";
             std::cout << seconds << "s" << std::endl;
         }
         std::cout << "========================================\n"
@@ -450,28 +455,37 @@ int main(int argc, char const *argv[])
         // Annahme: s1_min, s1_max, s2_min, s2_max sind die Dalitz-Limits
         int nx = 200;
         int ny = 200;
-        // Polarimetrie-Histogramme für jede Komponente und Betrag
-        TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                  nx, s23_min, s23_max, ny, s13_min, s13_max);
-        TH2D *hAlphaX = new TH2D("hAlphaX", "#Xi_{c}, #alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                 nx, s23_min, s23_max, ny, s13_min, s13_max);
-        TH2D *hAlphaY = new TH2D("hAlphaY", "#Xi_{c}, #alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                 nx, s23_min, s23_max, ny, s13_min, s13_max);
-        TH2D *hAlphaZ = new TH2D("hAlphaZ", "#Xi_{c}, #alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                 nx, s23_min, s23_max, ny, s13_min, s13_max);
-        TH2D *hAlphaAbs = new TH2D("hAlphaAbs", "#Xi_{c}, |#alpha|; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                   nx, s23_min, s23_max, ny, s13_min, s13_max);
-        TH2D *hItimesAlphaX = new TH2D("hItimesAlphaX", "#Xi_{c}, I * #alpha_{x}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                       nx, s23_min, s23_max, ny, s13_min, s13_max);
-        TH2D *hItimesAlphaY = new TH2D("hItimesAlphaY", "#Xi_{c}, I * #alpha_{y}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                       nx, s23_min, s23_max, ny, s13_min, s13_max);
-        TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "#Xi_{c}, I * #alpha_{z}; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                       nx, s23_min, s23_max, ny, s13_min, s13_max);
+        // Erweitere die Grenzen leicht, damit der volle Dalitz-Plot sichtbar ist
+        double diff = 0.05;
+        double s23_plot_min = s23_min - diff;
+        double s23_plot_max = s23_max + diff;
+        double s13_plot_min = s13_min - diff;
+        double s13_plot_max = s13_max + diff;
 
+        // Polarimetrie-Histogramme für jede Komponente und Betrag
+        // KORREKTUR: X-Achse bekommt s13-Werte (wird als s23 ausgelesen), Y-Achse bekommt s23-Werte (wird als s13 ausgelesen)
+        // Labels entsprechend anpassen, damit sie zum tatsächlichen Inhalt passen
+        TH2D *hDalitz2 = new TH2D("dalitz2", "Dalitz Plot; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                  nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+        TH2D *hAlphaX = new TH2D("hAlphaX", "#Xi_{c}, #alpha_{x}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                 nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+        TH2D *hAlphaY = new TH2D("hAlphaY", "#Xi_{c}, #alpha_{y}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                 nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+        TH2D *hAlphaZ = new TH2D("hAlphaZ", "#Xi_{c}, #alpha_{z}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                 nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+        TH2D *hAlphaAbs = new TH2D("hAlphaAbs", "#Xi_{c}, |#alpha|; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                   nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+        TH2D *hItimesAlphaX = new TH2D("hItimesAlphaX", "#Xi_{c}, I * #alpha_{x}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                       nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+        TH2D *hItimesAlphaY = new TH2D("hItimesAlphaY", "#Xi_{c}, I * #alpha_{y}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                       nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+        TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "#Xi_{c}, I * #alpha_{z}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
+                                       nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
         for (int i = 1; i <= hDalitz2->GetNbinsX(); ++i)
         {
             for (int j = 1; j <= hDalitz2->GetNbinsY(); ++j)
             {
+                // KORREKTUR: X-Achse enthält s13-Werte, Y-Achse enthält s23-Werte
                 double s23 = hDalitz2->GetXaxis()->GetBinCenter(i);
                 double s13 = hDalitz2->GetYaxis()->GetBinCenter(j);
                 MandelstamTuple sigma = invariants(mDaug1, mDaug2, mDaug3, mParent, s13, s23);
@@ -602,12 +616,12 @@ int main(int argc, char const *argv[])
         }
 
         // --- Total Polarimetry Vector Field (Quiver-Plot ohne Hintergrund) ---
-        TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 900, 800);
+        TCanvas *cVec = new TCanvas("cVec", "Total Polarimetry Vector Field", 800, 800);
         cVec->SetRightMargin(0.12);
 
         // Erstelle einen leeren Frame mit den richtigen Achsengrenzen (kein Hintergrund)
         TH2D *hFrame = new TH2D("hFrame", "; m^{2}(K#pi) [GeV^{2}]; m^{2}(pK) [GeV^{2}]",
-                                nx, s23_min - 0.05, s23_max + 0.05, ny, s13_min - 0.05, s13_max + 0.05);
+                                nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
         hFrame->SetStats(0);
         hFrame->Draw();
 
@@ -665,9 +679,67 @@ int main(int argc, char const *argv[])
         delete hFrame;
         delete cVec;
 
+        // --- Zusätzlicher Plot: Intensity mit Polarimetry Vector Field (nur für K(892) und K2(1430)) ---
+        if (resonanceName == "K(892)" || resonanceName == "K2(1430)")
+        {
+            TCanvas *cIntensityVec = new TCanvas("cIntensityVec", "Intensity with Polarimetry Vector Field", 800, 800);
+            cIntensityVec->SetRightMargin(0.15);
+
+            // Zeichne Intensität als Hintergrund
+            hDalitz2->Draw("COLZ");
+            hDalitz2->SetStats(0);
+            hDalitz2->SetTitle("");
+
+            // Zeichne Pfeile darüber
+            for (int i = 1; i <= hAlphaAbs->GetNbinsX(); i += stride)
+            {
+                for (int j = 1; j <= hAlphaAbs->GetNbinsY(); j += stride)
+                {
+                    double s23 = hAlphaX->GetXaxis()->GetBinCenter(i);
+                    double s13 = hAlphaX->GetYaxis()->GetBinCenter(j);
+                    double ax = hAlphaX->GetBinContent(i, j);
+                    double az = hAlphaZ->GetBinContent(i, j);
+                    double alpha_abs = hAlphaAbs->GetBinContent(i, j);
+
+                    if (alpha_abs > 1e-3)
+                    {
+                        double scale = 50.0;
+                        double arrow_length = base_arrow_length * scale * (alpha_abs / max_alpha_abs);
+                        double dx = arrow_length * az / alpha_abs;
+                        double dy = arrow_length * ax / alpha_abs;
+
+                        TArrow *arrow = new TArrow(s23, s13, s23 + dx, s13 + dy, 0.005, "|>");
+                        arrow->SetLineColor(kWhite); // Weiße Pfeile für bessere Sichtbarkeit auf Intensität
+                        arrow->SetLineWidth(2);
+                        arrow->Draw();
+                    }
+                }
+            }
+
+            // Füge Text mit avg_alpha_norm hinzu
+            TLatex *text2 = new TLatex();
+            text2->SetNDC();
+            text2->SetTextSize(0.04);
+            text2->SetTextFont(42);
+            // text2->SetTextColor(kWhite);
+            sprintf(avg_text, "#bar{|#alpha|} = %.3f", avg_alpha_norm);
+            text2->DrawLatex(0.6, 0.85, avg_text);
+
+            if (savePlots)
+            {
+                std::string outputDir = "Plots/Xic/" + fileName;
+                cIntensityVec->SaveAs((outputDir + "/intensity_with_vectorfield.png").c_str());
+                std::cout << "  → Gespeichert: " << outputDir << "/intensity_with_vectorfield.png" << std::endl;
+            }
+            delete text2;
+            delete cIntensityVec;
+        }
+
         // Canvas für Dalitz und Polarimetrie
-        TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 800, 600);
+        TCanvas *c1 = new TCanvas("c1", "Dalitz Plot", 800, 800);
         c1->cd(1);
+        c1->SetRightMargin(0.15);
+        hDalitz2->SetTitle("");
         hDalitz2->Draw("COLZ");
 
         if (savePlots)
@@ -806,10 +878,12 @@ int main(int argc, char const *argv[])
 
         auto resonance_end_time = std::chrono::steady_clock::now();
         auto resonance_duration = std::chrono::duration_cast<std::chrono::seconds>(
-            resonance_end_time - resonance_start_time).count();
-        
-        std::cout << "\n✓ Resonanz " << resonanceName << " erfolgreich verarbeitet! (Dauer: " 
-                  << resonance_duration << "s)\n" << std::endl;
+                                      resonance_end_time - resonance_start_time)
+                                      .count();
+
+        std::cout << "\n✓ Resonanz " << resonanceName << " erfolgreich verarbeitet! (Dauer: "
+                  << resonance_duration << "s)\n"
+                  << std::endl;
 
     } // Ende der for-Schleife über alle Resonanzen
 
@@ -855,207 +929,209 @@ int main(int argc, char const *argv[])
         std::cout << "Processing Alternative Models..." << std::endl;
         std::cout << "========================================" << std::endl;
 
-    // Load all alternative models (model1, model2, ..., model31)
-    std::vector<std::string> modelFiles;
-    for (int i = 1; i <= 31; ++i)
-    {
-        std::string modelPath = "json/model" + std::to_string(i) + ".json";
-        if (fs::exists(modelPath))
+        // Load all alternative models (model1, model2, ..., model31)
+        std::vector<std::string> modelFiles;
+        for (int i = 1; i <= 31; ++i)
         {
-            modelFiles.push_back(modelPath);
+            std::string modelPath = "json/model" + std::to_string(i) + ".json";
+            if (fs::exists(modelPath))
+            {
+                modelFiles.push_back(modelPath);
+            }
         }
-    }
 
-    std::cout << "Found " << modelFiles.size() << " alternative models." << std::endl;
+        std::cout << "Found " << modelFiles.size() << " alternative models." << std::endl;
 
-    // Process all alternative models
-    if (!modelFiles.empty())
-    {
-        int model_counter = 0;
-        auto models_start_time = std::chrono::steady_clock::now();
-        
-        for (const auto &modelPath : modelFiles)
+        // Process all alternative models
+        if (!modelFiles.empty())
         {
-            std::string modelName = fs::path(modelPath).stem().string();
+            int model_counter = 0;
+            auto models_start_time = std::chrono::steady_clock::now();
 
-            // Progress indicator with time estimation
-            model_counter++;
-            auto current_time = std::chrono::steady_clock::now();
-            auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
-                current_time - models_start_time).count();
-            
-            std::cout << "\r[" << model_counter << "/" << modelFiles.size() << "] Processing " << modelName << "...";
-            
-            if (model_counter > 1) {
-                double avg_time = elapsed / double(model_counter - 1);
-                int remaining = int(avg_time * (modelFiles.size() - model_counter));
-                std::cout << " (verbleibend: ~" << remaining << "s)";
-            }
-            std::cout << "     " << std::flush;
+            for (const auto &modelPath : modelFiles)
+            {
+                std::string modelName = fs::path(modelPath).stem().string();
 
-            // Load model JSON
-            std::ifstream modelFile(modelPath);
-            if (!modelFile)
-            {
-                std::cerr << "\n  Warning: Could not open " << modelPath << std::endl;
-                continue;
-            }
+                // Progress indicator with time estimation
+                model_counter++;
+                auto current_time = std::chrono::steady_clock::now();
+                auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+                                   current_time - models_start_time)
+                                   .count();
 
-            json modelDecayData;
-            try
-            {
-                modelFile >> modelDecayData;
-            }
-            catch (const std::exception &e)
-            {
-                std::cerr << "\n  Error parsing " << modelPath << ": " << e.what() << std::endl;
-                continue;
-            }
+                std::cout << "\r[" << model_counter << "/" << modelFiles.size() << "] Processing " << modelName << "...";
 
-            // Extract decay description
-            nlohmann::json modelDecDescription;
-            for (const auto &dist : modelDecayData["distributions"])
-            {
-                if (dist["name"] == "default_model")
+                if (model_counter > 1)
                 {
-                    modelDecDescription = dist["decay_description"];
-                    break;
+                    double avg_time = elapsed / double(model_counter - 1);
+                    int remaining = int(avg_time * (modelFiles.size() - model_counter));
+                    std::cout << " (verbleibend: ~" << remaining << "s)";
                 }
-            }
+                std::cout << "     " << std::flush;
 
-            if (modelDecDescription.empty())
-            {
-                std::cerr << "\n  Warning: No decay_description found in " << modelName << std::endl;
-                continue;
-            }
-
-            // Get masses
-            auto final_state = modelDecDescription["kinematics"]["final_state"];
-            auto initial_state = modelDecDescription["kinematics"]["initial_state"];
-            double mParent = initial_state["mass"];
-            double mDaug1 = final_state[0]["mass"];
-            double mDaug2 = final_state[1]["mass"];
-            double mDaug3 = final_state[2]["mass"];
-
-            double s23_min = pow(mDaug2 + mDaug3, 2);
-            double s23_max = pow(mParent - mDaug1, 2);
-            double s13_min = pow(mDaug1 + mDaug3, 2);
-            double s13_max = pow(mParent - mDaug2, 2);
-
-            // Process each resonance
-            for (const auto &resonanceName : resonancesToProcess)
-            {
-                // Create filtered decay description for this resonance
-                nlohmann::json filteredDecDescription = modelDecDescription;
-                nlohmann::json filteredChains = nlohmann::json::array();
-
-                for (const auto &chain : modelDecDescription["chains"])
+                // Load model JSON
+                std::ifstream modelFile(modelPath);
+                if (!modelFile)
                 {
-                    if (chain["name"] == resonanceName)
-                    {
-                        filteredChains.push_back(chain);
-                    }
-                }
-
-                if (filteredChains.empty())
-                {
+                    std::cerr << "\n  Warning: Could not open " << modelPath << std::endl;
                     continue;
                 }
 
-                filteredDecDescription["chains"] = filteredChains;
+                json modelDecayData;
+                try
+                {
+                    modelFile >> modelDecayData;
+                }
+                catch (const std::exception &e)
+                {
+                    std::cerr << "\n  Error parsing " << modelPath << ": " << e.what() << std::endl;
+                    continue;
+                }
 
-                // Create decay model
-                nlohmann::json resonanceDecayData = modelDecayData;
-                for (auto &dist : resonanceDecayData["distributions"])
+                // Extract decay description
+                nlohmann::json modelDecDescription;
+                for (const auto &dist : modelDecayData["distributions"])
                 {
                     if (dist["name"] == "default_model")
                     {
-                        dist["decay_description"] = filteredDecDescription;
+                        modelDecDescription = dist["decay_description"];
                         break;
                     }
                 }
 
-                EvtThreeBodyDecays decayer;
-                auto model = decayer.createDecayModel(resonanceDecayData, false);
-
-                // Determine reference frame
-                int reference_frame = 1;
-                if (resonanceName.find('D') != std::string::npos || resonanceName.find("Δ") != std::string::npos)
+                if (modelDecDescription.empty())
                 {
-                    reference_frame = 3;
-                }
-                else if (resonanceName.find('L') != std::string::npos || resonanceName.find("Λ") != std::string::npos)
-                {
-                    reference_frame = 2;
+                    std::cerr << "\n  Warning: No decay_description found in " << modelName << std::endl;
+                    continue;
                 }
 
-                // Calculate polarimetry on grid
-                int nx = 200;
-                int ny = 200;
-                double weighted_ax = 0.0;
-                double weighted_ay = 0.0;
-                double weighted_az = 0.0;
-                double weighted_alpha_sq = 0.0;
-                double total_weight = 0.0;
+                // Get masses
+                auto final_state = modelDecDescription["kinematics"]["final_state"];
+                auto initial_state = modelDecDescription["kinematics"]["initial_state"];
+                double mParent = initial_state["mass"];
+                double mDaug1 = final_state[0]["mass"];
+                double mDaug2 = final_state[1]["mass"];
+                double mDaug3 = final_state[2]["mass"];
 
-                for (int i = 0; i < nx; ++i)
+                double s23_min = pow(mDaug2 + mDaug3, 2);
+                double s23_max = pow(mParent - mDaug1, 2);
+                double s13_min = pow(mDaug1 + mDaug3, 2);
+                double s13_max = pow(mParent - mDaug2, 2);
+
+                // Process each resonance
+                for (const auto &resonanceName : resonancesToProcess)
                 {
-                    for (int j = 0; j < ny; ++j)
+                    // Create filtered decay description for this resonance
+                    nlohmann::json filteredDecDescription = modelDecDescription;
+                    nlohmann::json filteredChains = nlohmann::json::array();
+
+                    for (const auto &chain : modelDecDescription["chains"])
                     {
-                        double s23 = s23_min + (s23_max - s23_min) * i / (nx - 1.0);
-                        double s13 = s13_min + (s13_max - s13_min) * j / (ny - 1.0);
-                        double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
-
-                        MandelstamTuple sigma_calc = {s23, s13, s12};
-
-                        double intensity = model->intensity(sigma_calc, reference_frame);
-                        if (intensity > 0 && !std::isnan(intensity))
+                        if (chain["name"] == resonanceName)
                         {
-                            auto alpha = compute_polarimetry(sigma_calc, model.get(), reference_frame);
+                            filteredChains.push_back(chain);
+                        }
+                    }
 
-                            if (!std::isnan(alpha[0]) && !std::isnan(alpha[1]) && !std::isnan(alpha[2]))
+                    if (filteredChains.empty())
+                    {
+                        continue;
+                    }
+
+                    filteredDecDescription["chains"] = filteredChains;
+
+                    // Create decay model
+                    nlohmann::json resonanceDecayData = modelDecayData;
+                    for (auto &dist : resonanceDecayData["distributions"])
+                    {
+                        if (dist["name"] == "default_model")
+                        {
+                            dist["decay_description"] = filteredDecDescription;
+                            break;
+                        }
+                    }
+
+                    EvtThreeBodyDecays decayer;
+                    auto model = decayer.createDecayModel(resonanceDecayData, false);
+
+                    // Determine reference frame
+                    int reference_frame = 1;
+                    if (resonanceName.find('D') != std::string::npos || resonanceName.find("Δ") != std::string::npos)
+                    {
+                        reference_frame = 3;
+                    }
+                    else if (resonanceName.find('L') != std::string::npos || resonanceName.find("Λ") != std::string::npos)
+                    {
+                        reference_frame = 2;
+                    }
+
+                    // Calculate polarimetry on grid
+                    int nx = 200;
+                    int ny = 200;
+                    double weighted_ax = 0.0;
+                    double weighted_ay = 0.0;
+                    double weighted_az = 0.0;
+                    double weighted_alpha_sq = 0.0;
+                    double total_weight = 0.0;
+
+                    for (int i = 0; i < nx; ++i)
+                    {
+                        for (int j = 0; j < ny; ++j)
+                        {
+                            double s23 = s23_min + (s23_max - s23_min) * i / (nx - 1.0);
+                            double s13 = s13_min + (s13_max - s13_min) * j / (ny - 1.0);
+                            double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
+
+                            MandelstamTuple sigma_calc = {s23, s13, s12};
+
+                            double intensity = model->intensity(sigma_calc, reference_frame);
+                            if (intensity > 0 && !std::isnan(intensity))
                             {
-                                weighted_ax += intensity * alpha[0];
-                                weighted_ay += intensity * alpha[1];
-                                weighted_az += intensity * alpha[2];
-                                weighted_alpha_sq += intensity * (alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
-                                total_weight += intensity;
+                                auto alpha = compute_polarimetry(sigma_calc, model.get(), reference_frame);
+
+                                if (!std::isnan(alpha[0]) && !std::isnan(alpha[1]) && !std::isnan(alpha[2]))
+                                {
+                                    weighted_ax += intensity * alpha[0];
+                                    weighted_ay += intensity * alpha[1];
+                                    weighted_az += intensity * alpha[2];
+                                    weighted_alpha_sq += intensity * (alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
+                                    total_weight += intensity;
+                                }
                             }
                         }
                     }
-                }
 
-                if (total_weight > 0)
-                {
-                    double avg_ax = weighted_ax / total_weight;
-                    double avg_ay = weighted_ay / total_weight;
-                    double avg_az = weighted_az / total_weight;
-                    double avg_alpha_norm = std::sqrt(weighted_alpha_sq / total_weight);
-                    double magnitude = std::sqrt(avg_ax * avg_ax + avg_ay * avg_ay + avg_az * avg_az);
-                    double theta = std::acos(avg_az / magnitude);
-                    double phi = M_PI - std::atan2(avg_ay, -avg_ax);
+                    if (total_weight > 0)
+                    {
+                        double avg_ax = weighted_ax / total_weight;
+                        double avg_ay = weighted_ay / total_weight;
+                        double avg_az = weighted_az / total_weight;
+                        double avg_alpha_norm = std::sqrt(weighted_alpha_sq / total_weight);
+                        double magnitude = std::sqrt(avg_ax * avg_ax + avg_ay * avg_ay + avg_az * avg_az);
+                        double theta = std::acos(avg_az / magnitude);
+                        double phi = M_PI - std::atan2(avg_ay, -avg_ax);
 
-                    // Store in JSON
-                    json modelEntry = {
-                        {"model_name", modelName},
-                        {"avg_alpha_x", avg_ax},
-                        {"avg_alpha_y", avg_ay},
-                        {"avg_alpha_z", avg_az},
-                        {"avg_alpha_norm", avg_alpha_norm},
-                        {"magnitude_from_components", magnitude},
-                        {"theta", theta},
-                        {"phi", phi},
-                        {"total_intensity", total_weight}};
-                    outputJson[resonanceName]["alternative_models"].push_back(modelEntry);
+                        // Store in JSON
+                        json modelEntry = {
+                            {"model_name", modelName},
+                            {"avg_alpha_x", avg_ax},
+                            {"avg_alpha_y", avg_ay},
+                            {"avg_alpha_z", avg_az},
+                            {"avg_alpha_norm", avg_alpha_norm},
+                            {"magnitude_from_components", magnitude},
+                            {"theta", theta},
+                            {"phi", phi},
+                            {"total_intensity", total_weight}};
+                        outputJson[resonanceName]["alternative_models"].push_back(modelEntry);
+                    }
                 }
             }
+            std::cout << "\r[" << modelFiles.size() << "/" << modelFiles.size() << "] All alternative models processed!" << std::endl;
         }
-        std::cout << "\r[" << modelFiles.size() << "/" << modelFiles.size() << "] All alternative models processed!" << std::endl;
-    }
-    else
-    {
-        std::cout << "No alternative models found." << std::endl;
-    }
+        else
+        {
+            std::cout << "No alternative models found." << std::endl;
+        }
     }
     else
     {
@@ -1073,206 +1149,208 @@ int main(int argc, char const *argv[])
         std::cout << "Processing Statistical Bootstrap Samples..." << std::endl;
         std::cout << "========================================" << std::endl;
 
-    std::vector<std::string> statSampleFiles;
-    for (int i = 0; i < 100; ++i)
-    {
-        std::string statPath = "json/stat_json/model_sample_" + std::to_string(i) + ".json";
-        if (fs::exists(statPath))
+        std::vector<std::string> statSampleFiles;
+        for (int i = 0; i < 100; ++i)
         {
-            statSampleFiles.push_back(statPath);
+            std::string statPath = "json/stat_json/model_sample_" + std::to_string(i) + ".json";
+            if (fs::exists(statPath))
+            {
+                statSampleFiles.push_back(statPath);
+            }
         }
-    }
 
-    std::cout << "Found " << statSampleFiles.size() << " statistical samples." << std::endl;
+        std::cout << "Found " << statSampleFiles.size() << " statistical samples." << std::endl;
 
-    // Process statistical samples
-    if (!statSampleFiles.empty())
-    {
-        int sample_counter = 0;
-        auto samples_start_time = std::chrono::steady_clock::now();
-        
-        for (const auto &statPath : statSampleFiles)
+        // Process statistical samples
+        if (!statSampleFiles.empty())
         {
-            std::string sampleName = fs::path(statPath).stem().string();
+            int sample_counter = 0;
+            auto samples_start_time = std::chrono::steady_clock::now();
 
-            // Progress indicator with time estimation (update every 10 samples)
-            sample_counter++;
-            if (sample_counter % 10 == 0 || sample_counter == 1)
+            for (const auto &statPath : statSampleFiles)
             {
-                auto current_time = std::chrono::steady_clock::now();
-                auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
-                    current_time - samples_start_time).count();
-                
-                std::cout << "\r[" << sample_counter << "/" << statSampleFiles.size() << "] Processing " << sampleName << "...";
-                
-                if (sample_counter > 1) {
-                    double avg_time = elapsed / double(sample_counter - 1);
-                    int remaining = int(avg_time * (statSampleFiles.size() - sample_counter));
-                    std::cout << " (verbleibend: ~" << remaining << "s)";
-                }
-                std::cout << "     " << std::flush;
-            }
+                std::string sampleName = fs::path(statPath).stem().string();
 
-            // Load stat sample JSON
-            std::ifstream statFile(statPath);
-            if (!statFile)
-            {
-                continue;
-            }
-
-            json statDecayData;
-            try
-            {
-                statFile >> statDecayData;
-            }
-            catch (const std::exception &e)
-            {
-                continue;
-            }
-
-            // Extract decay description
-            nlohmann::json statDecDescription;
-            for (const auto &dist : statDecayData["distributions"])
-            {
-                if (dist["name"] == "default_model")
+                // Progress indicator with time estimation (update every 10 samples)
+                sample_counter++;
+                if (sample_counter % 10 == 0 || sample_counter == 1)
                 {
-                    statDecDescription = dist["decay_description"];
-                    break;
-                }
-            }
+                    auto current_time = std::chrono::steady_clock::now();
+                    auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+                                       current_time - samples_start_time)
+                                       .count();
 
-            if (statDecDescription.empty())
-            {
-                continue;
-            }
+                    std::cout << "\r[" << sample_counter << "/" << statSampleFiles.size() << "] Processing " << sampleName << "...";
 
-            // Get masses
-            auto final_state = statDecDescription["kinematics"]["final_state"];
-            auto initial_state = statDecDescription["kinematics"]["initial_state"];
-            double mParent = initial_state["mass"];
-            double mDaug1 = final_state[0]["mass"];
-            double mDaug2 = final_state[1]["mass"];
-            double mDaug3 = final_state[2]["mass"];
-
-            double s23_min = pow(mDaug2 + mDaug3, 2);
-            double s23_max = pow(mParent - mDaug1, 2);
-            double s13_min = pow(mDaug1 + mDaug3, 2);
-            double s13_max = pow(mParent - mDaug2, 2);
-
-            // Process each resonance
-            for (const auto &resonanceName : resonancesToProcess)
-            {
-                // Create filtered decay description for this resonance
-                nlohmann::json filteredDecDescription = statDecDescription;
-                nlohmann::json filteredChains = nlohmann::json::array();
-
-                for (const auto &chain : statDecDescription["chains"])
-                {
-                    if (chain["name"] == resonanceName)
+                    if (sample_counter > 1)
                     {
-                        filteredChains.push_back(chain);
+                        double avg_time = elapsed / double(sample_counter - 1);
+                        int remaining = int(avg_time * (statSampleFiles.size() - sample_counter));
+                        std::cout << " (verbleibend: ~" << remaining << "s)";
                     }
+                    std::cout << "     " << std::flush;
                 }
 
-                if (filteredChains.empty())
+                // Load stat sample JSON
+                std::ifstream statFile(statPath);
+                if (!statFile)
                 {
                     continue;
                 }
 
-                filteredDecDescription["chains"] = filteredChains;
+                json statDecayData;
+                try
+                {
+                    statFile >> statDecayData;
+                }
+                catch (const std::exception &e)
+                {
+                    continue;
+                }
 
-                // Create decay model
-                nlohmann::json resonanceDecayData = statDecayData;
-                for (auto &dist : resonanceDecayData["distributions"])
+                // Extract decay description
+                nlohmann::json statDecDescription;
+                for (const auto &dist : statDecayData["distributions"])
                 {
                     if (dist["name"] == "default_model")
                     {
-                        dist["decay_description"] = filteredDecDescription;
+                        statDecDescription = dist["decay_description"];
                         break;
                     }
                 }
 
-                EvtThreeBodyDecays decayer;
-                auto model = decayer.createDecayModel(resonanceDecayData, false);
-
-                // Determine reference frame
-                int reference_frame = 1;
-                if (resonanceName.find('D') != std::string::npos || resonanceName.find("Δ") != std::string::npos)
+                if (statDecDescription.empty())
                 {
-                    reference_frame = 3;
-                }
-                else if (resonanceName.find('L') != std::string::npos || resonanceName.find("Λ") != std::string::npos)
-                {
-                    reference_frame = 2;
+                    continue;
                 }
 
-                // Calculate polarimetry on grid
-                int nx = 200;
-                int ny = 200;
-                double weighted_ax = 0.0;
-                double weighted_ay = 0.0;
-                double weighted_az = 0.0;
-                double weighted_alpha_sq = 0.0;
-                double total_weight = 0.0;
+                // Get masses
+                auto final_state = statDecDescription["kinematics"]["final_state"];
+                auto initial_state = statDecDescription["kinematics"]["initial_state"];
+                double mParent = initial_state["mass"];
+                double mDaug1 = final_state[0]["mass"];
+                double mDaug2 = final_state[1]["mass"];
+                double mDaug3 = final_state[2]["mass"];
 
-                for (int i = 0; i < nx; ++i)
+                double s23_min = pow(mDaug2 + mDaug3, 2);
+                double s23_max = pow(mParent - mDaug1, 2);
+                double s13_min = pow(mDaug1 + mDaug3, 2);
+                double s13_max = pow(mParent - mDaug2, 2);
+
+                // Process each resonance
+                for (const auto &resonanceName : resonancesToProcess)
                 {
-                    for (int j = 0; j < ny; ++j)
+                    // Create filtered decay description for this resonance
+                    nlohmann::json filteredDecDescription = statDecDescription;
+                    nlohmann::json filteredChains = nlohmann::json::array();
+
+                    for (const auto &chain : statDecDescription["chains"])
                     {
-                        double s23 = s23_min + (s23_max - s23_min) * i / (nx - 1.0);
-                        double s13 = s13_min + (s13_max - s13_min) * j / (ny - 1.0);
-                        double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
-
-                        MandelstamTuple sigma_calc = {s23, s13, s12};
-
-                        double intensity = model->intensity(sigma_calc, reference_frame);
-                        if (intensity > 0 && !std::isnan(intensity))
+                        if (chain["name"] == resonanceName)
                         {
-                            auto alpha = compute_polarimetry(sigma_calc, model.get(), reference_frame);
+                            filteredChains.push_back(chain);
+                        }
+                    }
 
-                            if (!std::isnan(alpha[0]) && !std::isnan(alpha[1]) && !std::isnan(alpha[2]))
+                    if (filteredChains.empty())
+                    {
+                        continue;
+                    }
+
+                    filteredDecDescription["chains"] = filteredChains;
+
+                    // Create decay model
+                    nlohmann::json resonanceDecayData = statDecayData;
+                    for (auto &dist : resonanceDecayData["distributions"])
+                    {
+                        if (dist["name"] == "default_model")
+                        {
+                            dist["decay_description"] = filteredDecDescription;
+                            break;
+                        }
+                    }
+
+                    EvtThreeBodyDecays decayer;
+                    auto model = decayer.createDecayModel(resonanceDecayData, false);
+
+                    // Determine reference frame
+                    int reference_frame = 1;
+                    if (resonanceName.find('D') != std::string::npos || resonanceName.find("Δ") != std::string::npos)
+                    {
+                        reference_frame = 3;
+                    }
+                    else if (resonanceName.find('L') != std::string::npos || resonanceName.find("Λ") != std::string::npos)
+                    {
+                        reference_frame = 2;
+                    }
+
+                    // Calculate polarimetry on grid
+                    int nx = 200;
+                    int ny = 200;
+                    double weighted_ax = 0.0;
+                    double weighted_ay = 0.0;
+                    double weighted_az = 0.0;
+                    double weighted_alpha_sq = 0.0;
+                    double total_weight = 0.0;
+
+                    for (int i = 0; i < nx; ++i)
+                    {
+                        for (int j = 0; j < ny; ++j)
+                        {
+                            double s23 = s23_min + (s23_max - s23_min) * i / (nx - 1.0);
+                            double s13 = s13_min + (s13_max - s13_min) * j / (ny - 1.0);
+                            double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
+
+                            MandelstamTuple sigma_calc = {s23, s13, s12};
+
+                            double intensity = model->intensity(sigma_calc, reference_frame);
+                            if (intensity > 0 && !std::isnan(intensity))
                             {
-                                weighted_ax += intensity * alpha[0];
-                                weighted_ay += intensity * alpha[1];
-                                weighted_az += intensity * alpha[2];
-                                weighted_alpha_sq += intensity * (alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
-                                total_weight += intensity;
+                                auto alpha = compute_polarimetry(sigma_calc, model.get(), reference_frame);
+
+                                if (!std::isnan(alpha[0]) && !std::isnan(alpha[1]) && !std::isnan(alpha[2]))
+                                {
+                                    weighted_ax += intensity * alpha[0];
+                                    weighted_ay += intensity * alpha[1];
+                                    weighted_az += intensity * alpha[2];
+                                    weighted_alpha_sq += intensity * (alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2]);
+                                    total_weight += intensity;
+                                }
                             }
                         }
                     }
-                }
 
-                if (total_weight > 0)
-                {
-                    double avg_ax = weighted_ax / total_weight;
-                    double avg_ay = weighted_ay / total_weight;
-                    double avg_az = weighted_az / total_weight;
-                    double avg_alpha_norm = std::sqrt(weighted_alpha_sq / total_weight);
-                    double magnitude = std::sqrt(avg_ax * avg_ax + avg_ay * avg_ay + avg_az * avg_az);
-                    double theta = std::acos(avg_az / magnitude);
-                    double phi = M_PI - std::atan2(avg_ay, -avg_ax);
+                    if (total_weight > 0)
+                    {
+                        double avg_ax = weighted_ax / total_weight;
+                        double avg_ay = weighted_ay / total_weight;
+                        double avg_az = weighted_az / total_weight;
+                        double avg_alpha_norm = std::sqrt(weighted_alpha_sq / total_weight);
+                        double magnitude = std::sqrt(avg_ax * avg_ax + avg_ay * avg_ay + avg_az * avg_az);
+                        double theta = std::acos(avg_az / magnitude);
+                        double phi = M_PI - std::atan2(avg_ay, -avg_ax);
 
-                    // Store in JSON
-                    json sampleEntry = {
-                        {"sample_name", sampleName},
-                        {"avg_alpha_x", avg_ax},
-                        {"avg_alpha_y", avg_ay},
-                        {"avg_alpha_z", avg_az},
-                        {"avg_alpha_norm", avg_alpha_norm},
-                        {"magnitude_from_components", magnitude},
-                        {"theta", theta},
-                        {"phi", phi},
-                        {"total_intensity", total_weight}};
-                    outputJson[resonanceName]["statistical_samples"].push_back(sampleEntry);
+                        // Store in JSON
+                        json sampleEntry = {
+                            {"sample_name", sampleName},
+                            {"avg_alpha_x", avg_ax},
+                            {"avg_alpha_y", avg_ay},
+                            {"avg_alpha_z", avg_az},
+                            {"avg_alpha_norm", avg_alpha_norm},
+                            {"magnitude_from_components", magnitude},
+                            {"theta", theta},
+                            {"phi", phi},
+                            {"total_intensity", total_weight}};
+                        outputJson[resonanceName]["statistical_samples"].push_back(sampleEntry);
+                    }
                 }
             }
+            std::cout << "\r[" << statSampleFiles.size() << "/" << statSampleFiles.size() << "] All statistical samples processed!" << std::endl;
         }
-        std::cout << "\r[" << statSampleFiles.size() << "/" << statSampleFiles.size() << "] All statistical samples processed!" << std::endl;
-    }
-    else
-    {
-        std::cout << "No statistical samples found." << std::endl;
-    }
+        else
+        {
+            std::cout << "No statistical samples found." << std::endl;
+        }
     }
     else
     {
