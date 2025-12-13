@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <string>
 #include <random>
+#include "TH2D.h"
 
 using json = nlohmann::json;
 
@@ -947,6 +948,181 @@ AlphaAverages compute_alpha_averages_grid_python(
     return result;
 }
 
+// Method like xic_pol_models.cpp: Fixed grid with TH2D bin centers + alpha_sum.C weighted averaging
+// This combines:
+// - Grid generation from xic_pol_models.cpp (TH2D with GetBinCenter)
+// - Weighted averaging from alpha_sum.C (sum over histogram bins with intensity weights)
+AlphaAverages compute_alpha_averages_xic_method(
+    ThreeBodyAmplitudeModel *model,
+    double mParent, double mDaug1, double mDaug2, double mDaug3,
+    int nx, int ny, int reference_frame)
+{
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Method 5: Xic-style (TH2D bin centers + weighted averaging)" << std::endl;
+    std::cout << "========================================" << std::endl;
+    std::cout << "Using " << nx << " x " << ny << " = " << (nx * ny) << " grid points (TH2D bin centers)" << std::endl;
+
+    // Phase space limits
+    double s23_min = pow(mDaug2 + mDaug3, 2);
+    double s23_max = pow(mParent - mDaug1, 2);
+    double s13_min = pow(mDaug1 + mDaug3, 2);
+    double s13_max = pow(mParent - mDaug2, 2);
+
+    // Create dummy TH2D to get bin centers (like in xic_pol_models.cpp)
+    // Note: TH2D uses (x_min, x_max, nbins) where bins go from 1 to nbins
+    TH2D *hDummy = new TH2D("hDummy", "Dummy", nx, s23_min, s23_max, ny, s13_min, s13_max);
+
+    double sum_alpha_x_times_intensity = 0.0;
+    double sum_alpha_y_times_intensity = 0.0;
+    double sum_alpha_z_times_intensity = 0.0;
+    double sum_alpha_norm_sq_times_intensity = 0.0;
+    double sum_intensity = 0.0;
+    
+    // For computing uncertainties
+    double sum_alpha_x_sq_times_intensity = 0.0;
+    double sum_alpha_y_sq_times_intensity = 0.0;
+    double sum_alpha_z_sq_times_intensity = 0.0;
+    int n_valid_points = 0;
+
+    // Loop over bins (like in xic_pol_models.cpp and alpha_sum.C)
+    for (int i = 1; i <= hDummy->GetNbinsX(); ++i)
+    {
+        for (int j = 1; j <= hDummy->GetNbinsY(); ++j)
+        {
+            double s23 = hDummy->GetXaxis()->GetBinCenter(i);
+            double s13 = hDummy->GetYaxis()->GetBinCenter(j);
+            double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
+
+            // Kibble check (like in xic_pol_models.cpp)
+            double m0_sq = mParent * mParent;
+            double m1_sq = mDaug1 * mDaug1;
+            double m2_sq = mDaug2 * mDaug2;
+            double m3_sq = mDaug3 * mDaug3;
+
+            double l1 = lambda(m0_sq, m1_sq, s23);
+            double l2 = lambda(m0_sq, m2_sq, s13);
+            double l3 = lambda(m0_sq, m3_sq, s12);
+            double kibble = lambda(l1, l2, l3);
+
+            // Inrange check
+            bool inrange = (s23 > s23_min) && (s23 < s23_max) &&
+                           (s13 > s13_min) && (s13 < s13_max);
+
+            // Skip if not physical
+            if (!(kibble < 0.0 && inrange))
+            {
+                continue;
+            }
+
+            // Use the same ordering as xic_pol_models: {s23, s13, s12}
+            MandelstamTuple sigma_calc = {s23, s13, s12};
+
+            // Compute intensity and polarimetry
+            double intensity = model->intensity(sigma_calc, reference_frame);
+
+            // Skip NaN or non-positive intensities
+            if (std::isnan(intensity) || intensity <= 0.0)
+            {
+                continue;
+            }
+
+            auto alpha = compute_polarimetry(sigma_calc, model, reference_frame);
+
+            // Skip if any alpha component is NaN
+            if (std::isnan(alpha[0]) || std::isnan(alpha[1]) || std::isnan(alpha[2]))
+            {
+                continue;
+            }
+
+            // Accumulate weighted sums (like in alpha_sum.C)
+            sum_alpha_x_times_intensity += alpha[0] * intensity;
+            sum_alpha_y_times_intensity += alpha[1] * intensity;
+            sum_alpha_z_times_intensity += alpha[2] * intensity;
+
+            double alpha_norm_sq = alpha[0] * alpha[0] + alpha[1] * alpha[1] + alpha[2] * alpha[2];
+            sum_alpha_norm_sq_times_intensity += alpha_norm_sq * intensity;
+
+            // For uncertainty calculation
+            sum_alpha_x_sq_times_intensity += alpha[0] * alpha[0] * intensity;
+            sum_alpha_y_sq_times_intensity += alpha[1] * alpha[1] * intensity;
+            sum_alpha_z_sq_times_intensity += alpha[2] * alpha[2] * intensity;
+
+            sum_intensity += intensity;
+            n_valid_points++;
+        }
+    }
+
+    delete hDummy;
+
+    AlphaAverages result;
+    if (sum_intensity > 0.0)
+    {
+        result.weighted_alpha_x = sum_alpha_x_times_intensity / sum_intensity;
+        result.weighted_alpha_y = sum_alpha_y_times_intensity / sum_intensity;
+        result.weighted_alpha_z = sum_alpha_z_times_intensity / sum_intensity;
+        result.weighted_alpha_norm = std::sqrt(sum_alpha_norm_sq_times_intensity / sum_intensity);
+        result.magnitude_of_mean = std::sqrt(
+            result.weighted_alpha_x * result.weighted_alpha_x +
+            result.weighted_alpha_y * result.weighted_alpha_y +
+            result.weighted_alpha_z * result.weighted_alpha_z);
+        result.n_valid_points = n_valid_points;
+        result.sum_intensity = sum_intensity;
+
+        // Compute sampling uncertainties
+        double var_alpha_x = (sum_alpha_x_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_x * result.weighted_alpha_x);
+        double var_alpha_y = (sum_alpha_y_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_y * result.weighted_alpha_y);
+        double var_alpha_z = (sum_alpha_z_sq_times_intensity / sum_intensity) -
+                             (result.weighted_alpha_z * result.weighted_alpha_z);
+
+        result.uncertainty_alpha_x = std::sqrt(std::max(0.0, var_alpha_x) / n_valid_points);
+        result.uncertainty_alpha_y = std::sqrt(std::max(0.0, var_alpha_y) / n_valid_points);
+        result.uncertainty_alpha_z = std::sqrt(std::max(0.0, var_alpha_z) / n_valid_points);
+        result.uncertainty_alpha_norm = 0.0; // Simplified - can be computed if needed
+
+        // Compute polar coordinates
+        result.theta = std::acos(result.weighted_alpha_z / result.magnitude_of_mean);
+        result.phi = M_PI - std::atan2(result.weighted_alpha_y, -result.weighted_alpha_x);
+
+        // Compute uncertainties for polar coordinates using error propagation
+        double ax = result.weighted_alpha_x;
+        double ay = result.weighted_alpha_y;
+        double az = result.weighted_alpha_z;
+        double mag = result.magnitude_of_mean;
+        double mag_sq = mag * mag;
+        double cos_theta = az / mag;
+        double sin_theta = std::sqrt(std::max(0.0, 1.0 - cos_theta * cos_theta));
+
+        double dtheta_dax = (ax * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_day = (ay * az) / (mag_sq * std::max(sin_theta, 1e-10) * mag);
+        double dtheta_daz = -sin_theta / mag;
+
+        result.uncertainty_theta = std::sqrt(
+            dtheta_dax * dtheta_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dtheta_day * dtheta_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y +
+            dtheta_daz * dtheta_daz * result.uncertainty_alpha_z * result.uncertainty_alpha_z);
+
+        double rho_sq = ax * ax + ay * ay;
+        double dphi_dax = ay / std::max(rho_sq, 1e-20);
+        double dphi_day = ax / std::max(rho_sq, 1e-20);
+
+        result.uncertainty_phi = std::sqrt(
+            dphi_dax * dphi_dax * result.uncertainty_alpha_x * result.uncertainty_alpha_x +
+            dphi_day * dphi_day * result.uncertainty_alpha_y * result.uncertainty_alpha_y);
+    }
+    else
+    {
+        std::cerr << "Warning: No valid phase-space points found in Xic-style grid sampling!" << std::endl;
+        result = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    }
+
+    std::cout << "Valid Xic-grid points: " << n_valid_points << " / " << (nx * ny)
+              << " (" << (100.0 * n_valid_points / (nx * ny)) << "%)" << std::endl;
+
+    return result;
+}
+
 void print_results(const AlphaAverages &result, const std::string &method_name)
 {
     std::cout << "\n========================================" << std::endl;
@@ -1077,6 +1253,11 @@ int main(int argc, char const *argv[])
     AlphaAverages python_grid_result = compute_alpha_averages_grid_python(
         model.get(), mParent, mDaug1, mDaug2, mDaug3, nx, ny, reference_frame);
     print_results(python_grid_result, "Python-style meshgrid sampling");
+
+    // Method 5: Xic-style (TH2D bin centers + weighted averaging like alpha_sum.C)
+    AlphaAverages xic_result = compute_alpha_averages_xic_method(
+        model.get(), mParent, mDaug1, mDaug2, mDaug3, nx, ny, reference_frame);
+    print_results(xic_result, "Xic-style TH2D + weighted averaging");
 
     // Optional: If user provides a JSON export from the notebook (export_polarimetry_field),
     // compute averages on those exact nodes for a byte-for-byte comparison.

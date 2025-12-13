@@ -315,9 +315,8 @@ int main(int argc, char const *argv[])
             }
             variance /= intensities.size();
 
-            // Calculate standard deviation (matching Python bootstrap method)
-            // This is sqrt(variance) = sqrt(sum((x - mean)^2) / N)
-            double stddev = std::sqrt(variance);
+            // Calculate standard error of the mean: SE = sigma / sqrt(N)
+            double stddev = std::sqrt(variance / intensities.size());
 
             // Store results
             ComponentIntensityResult comp_result;
@@ -366,7 +365,7 @@ int main(int argc, char const *argv[])
     }
 
     // Write to file
-    std::string output_filename = "json/component_intensities_results.json";
+    std::string output_filename = "json/component_intensities_results_test.json";
     std::ofstream output_file(output_filename);
     if (!output_file)
     {

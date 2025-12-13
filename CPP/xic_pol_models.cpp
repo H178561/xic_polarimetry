@@ -137,8 +137,12 @@ int main(int argc, char const *argv[])
         //"model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
         //"model20",
         //"model21", "model22", "model23",
-        "model24", "model25", "model26", "model27", "model28", "model29",
-        "model30", "model31"};
+        "model24",
+        //"model25", "model26", "model27", "model28",
+        //"model29",
+        //"model30",
+        //"model31"
+    };
 
     // std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/data/xic/xic2pKpi-model_final.json";
 

@@ -29,7 +29,7 @@ struct ModelData
 int main(int argc, char const *argv[])
 {
     // Load results from JSON file
-    std::string input_filename = "json/component_intensities_results.json";
+    std::string input_filename = "json/component_intensities_results_test.json";
     std::ifstream input_file(input_filename);
 
     if (!input_file)
@@ -439,6 +439,43 @@ int main(int argc, char const *argv[])
         {"model30", "S(1775) contribution added with PDG values"},
         {"model31", "Free radial parameter rXic"}};
 
+    // Function to convert resonance names to LaTeX format
+    auto format_resonance_name = [](const std::string &name) -> std::string
+    {
+        // D resonances -> Delta
+        if (name.find("D(") == 0)
+        {
+            std::string number = name.substr(2, name.find(")") - 2);
+            return "$\\Delta(" + number + ")$";
+        }
+        // K resonances -> K* (remove the star from the name)
+        else if (name.find("K(") == 0)
+        {
+            std::string number = name.substr(2, name.find(")") - 2);
+            return "$K^*(" + number + ")$";
+        }
+        // K2 resonances -> K_2
+        else if (name.find("K2(") == 0)
+        {
+            std::string number = name.substr(3, name.find(")") - 3);
+            return "$K_2(" + number + ")$";
+        }
+        // L resonances -> Lambda
+        else if (name.find("L(") == 0)
+        {
+            std::string number = name.substr(2, name.find(")") - 2);
+            return "$\\Lambda(" + number + ")$";
+        }
+        // S resonances -> Sigma
+        else if (name.find("S(") == 0)
+        {
+            std::string number = name.substr(2, name.find(")") - 2);
+            return "$\\Sigma(" + number + ")$";
+        }
+        // Default: return as is
+        return name;
+    };
+
     // Generate LaTeX table with deviations
     std::string latex_filename = "json/model_uncertainties.tex";
     std::ofstream latex_file(latex_filename);
@@ -490,8 +527,8 @@ int main(int argc, char const *argv[])
             if (deviations.empty())
                 continue;
 
-            // Print resonance name
-            latex_file << "    \\textbf{" << comp.name << "}";
+            // Print resonance name with LaTeX formatting
+            latex_file << "    " << format_resonance_name(comp.name);
 
             // Find min and max for this component across all models
             double min_dev = *std::min_element(deviations.begin(), deviations.end());
@@ -570,8 +607,8 @@ int main(int argc, char const *argv[])
             if (deviations.empty())
                 continue;
 
-            // Print resonance name
-            latex_file << "    \\textbf{" << comp.name << "}";
+            // Print resonance name with LaTeX formatting
+            latex_file << "    " << format_resonance_name(comp.name);
 
             // Find min and max for this component across all models
             double min_dev = *std::min_element(deviations.begin(), deviations.end());
@@ -650,8 +687,8 @@ int main(int argc, char const *argv[])
                 if (deviations.empty())
                     continue;
 
-                // Print resonance name
-                latex_file << "    \\textbf{" << comp.name << "}";
+                // Print resonance name with LaTeX formatting
+                latex_file << "    " << format_resonance_name(comp.name);
 
                 // Find min and max for this component across all models
                 double min_dev = *std::min_element(deviations.begin(), deviations.end());
@@ -828,7 +865,7 @@ int main(int argc, char const *argv[])
     }
 
     // Generate summary table with fit fractions and uncertainties
-    std::string summary_filename = "json/fit_fractions_table.tex";
+    std::string summary_filename = "json/fit_fractions_table_new.tex";
     std::ofstream summary_file(summary_filename);
     if (!summary_file)
     {
@@ -869,7 +906,7 @@ int main(int argc, char const *argv[])
         summary_file << "  \\begin{tabular}{lcc}\n";
         summary_file << "    \\hline\\hline\n";
         summary_file << "    \\textbf{Resonance} & \\textbf{Decay rate} & \\textbf{LHCb} \\\\\n";
-        summary_file << "    \\hline \\noalign{\\vskip 0.1cm} \n";
+        summary_file << "    \\hline \n";
 
         for (const auto &comp : reference_model.components)
         {
@@ -905,8 +942,8 @@ int main(int argc, char const *argv[])
             std::snprintf(ff_syst_max, sizeof(ff_syst_max), "%+.2f", max_dev);
 
             // Write row: Resonance name & value ± stat_{syst_min}^{syst_max} & LHCb values
-            summary_file << "    " << comp.name << " & ";
-            summary_file << ff_default << " $\\pm " << ff_stat;
+            summary_file << "    " << format_resonance_name(comp.name) << " & ";
+            summary_file << ff_default << " $\\pm$ $" << ff_stat;
             summary_file << "_{" << ff_syst_min << "}^{" << ff_syst_max << "}$ & ";
 
             // Add LHCb values if available
@@ -932,7 +969,7 @@ int main(int argc, char const *argv[])
                 std::cout << "  No LHCb value for: " << comp.name << std::endl;
             }
 
-            summary_file << " \\\\ \\noalign{\\vskip 0.1cm} \n";
+            summary_file << " \\\\  \n";
         }
 
         summary_file << "    \\hline\\hline\n";

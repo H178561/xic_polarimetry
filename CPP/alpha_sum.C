@@ -702,31 +702,26 @@ void alpha_sum()
         std::cout << "    \\hline\\hline" << std::endl;
         std::cout << "    \\textbf{Component} & \\textbf{Value} & \\textbf{Stat.} & \\textbf{Syst.} \\\\" << std::endl;
         std::cout << "    \\hline" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\overline{\\alpha}_x$ & "
                   << std::fixed << std::setprecision(1) << std::showpos << (default_weighted_ax * 1e3)
                   << " & $\\pm$ " << std::noshowpos << (stat_unc_ax * 1e3)
                   << " & $_{" << std::showpos << (max_neg_ax * 1e3) << "}^{" << (max_pos_ax * 1e3) << "}$ \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\overline{\\alpha}_y$ & "
                   << std::showpos << (default_weighted_ay * 1e3)
                   << " & $\\pm$ " << std::noshowpos << (stat_unc_ay * 1e3)
                   << " & $_{" << std::showpos << (max_neg_ay * 1e3) << "}^{" << (max_pos_ay * 1e3) << "}$ \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\overline{\\alpha}_z$ & "
                   << std::showpos << (default_weighted_az * 1e3)
                   << " & $\\pm$ " << std::noshowpos << (stat_unc_az * 1e3)
                   << " & $_{" << std::showpos << (max_neg_az * 1e3) << "}^{" << (max_pos_az * 1e3) << "}$ \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\overline{|\\alpha|}$ & "
                   << std::noshowpos << (default_weighted_alpha_norm * 1e3)
                   << " & $\\pm$ " << (stat_unc_norm * 1e3)
                   << " & $_{" << std::showpos << (max_neg_norm * 1e3) << "}^{" << (max_pos_norm * 1e3) << "}$ \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    \\hline\\hline" << std::endl;
         std::cout << "  \\end{tabular}" << std::endl;
@@ -743,7 +738,6 @@ void alpha_sum()
         std::cout << "    \\hline\\hline" << std::endl;
         std::cout << "    \\textbf{Component} & \\textbf{Value [rad]} & \\textbf{Value} [$\\times \\pi$] \\\\" << std::endl;
         std::cout << "    \\hline" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\theta(\\vec{\\alpha})$ & "
                   << "$" << std::fixed << std::setprecision(3) << std::noshowpos << default_theta
@@ -754,7 +748,6 @@ void alpha_sum()
                   << " \\pm " << (stat_unc_theta / M_PI)
                   << " _{" << std::showpos << (max_neg_theta / M_PI) << "}^{" << (max_pos_theta / M_PI) << "}$"
                   << " \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    $\\phi(\\vec{\\alpha})$ & "
                   << "$" << std::noshowpos << std::setprecision(3) << default_phi
@@ -765,7 +758,6 @@ void alpha_sum()
                   << " \\pm " << (stat_unc_phi / M_PI)
                   << " _{" << std::showpos << (max_neg_phi / M_PI) << "}^{" << (max_pos_phi / M_PI) << "}$"
                   << " \\\\" << std::endl;
-        std::cout << "    \\noalign{\\vskip 0.1cm}" << std::endl;
 
         std::cout << "    \\hline\\hline" << std::endl;
         std::cout << "  \\end{tabular}" << std::endl;

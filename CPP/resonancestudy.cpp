@@ -160,6 +160,7 @@ int main(int argc, char const *argv[])
     bool saveJson = true;               // Default: speichere JSON
     bool processModels = true;          // Default: verarbeite alternative Modelle
     bool processStat = true;            // Default: verarbeite Bootstrap-Samples
+    bool dokibble = false;              // Default: Kibble-Check deaktiviert
     std::string specificResonance = ""; // Wenn leer, verarbeite alle
 
     for (int i = 1; i < argc; ++i)
@@ -481,6 +482,10 @@ int main(int argc, char const *argv[])
                                        nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
         TH2D *hItimesAlphaZ = new TH2D("hItimesAlphaZ", "#Xi_{c}, I * #alpha_{z}; m^{2}(pK) [GeV^{2}]; m^{2}(K#pi) [GeV^{2}]",
                                        nx, s23_plot_min, s23_plot_max, ny, s13_plot_min, s13_plot_max);
+
+        int valid_points = 0;
+        int total_grid_points = nx * ny;
+
         for (int i = 1; i <= hDalitz2->GetNbinsX(); ++i)
         {
             for (int j = 1; j <= hDalitz2->GetNbinsY(); ++j)
@@ -492,9 +497,27 @@ int main(int argc, char const *argv[])
                 double s12 = sigma[2];
 
                 // Kibble-Check: Prüfe ob der Punkt physikalisch erlaubt ist
-                // if (!isPhysical(s12, s23, s13, mDaug1, mDaug2, mDaug3, mParent)) {
-                //    continue; // Überspringe nicht-physikalische Punkte
-                //}
+                double m0_sq = mParent * mParent;
+                double m1_sq = mDaug1 * mDaug1;
+                double m2_sq = mDaug2 * mDaug2;
+                double m3_sq = mDaug3 * mDaug3;
+
+                double l1 = lambda(m0_sq, m1_sq, s23);
+                double l2 = lambda(m0_sq, m2_sq, s13);
+                double l3 = lambda(m0_sq, m3_sq, s12);
+                double kibble = lambda(l1, l2, l3);
+
+                // Inrange check
+                bool inrange = (s23 > s23_min) && (s23 < s23_max) &&
+                               (s13 > s13_min) && (s13 < s13_max);
+
+                // Skip if not physical
+                if (dokibble && !(kibble < 0.0 && inrange))
+                {
+                    continue;
+                }
+
+                valid_points++;
 
                 MandelstamTuple sigma_calc = {s23, s13, s12};
                 int reference_frame = 1;
@@ -536,6 +559,9 @@ int main(int argc, char const *argv[])
                 }
             }
         }
+
+        std::cout << "Kibble check: " << valid_points << " / " << total_grid_points
+                  << " points valid (" << (100.0 * valid_points / total_grid_points) << "%)" << std::endl;
 
         // plot Dalitz with points from list
 
@@ -1403,7 +1429,7 @@ int main(int argc, char const *argv[])
     std::cout << "Data saved successfully!" << std::endl;
     if (saveJson)
     {
-        std::cout << "Use a separate tool to calculate uncertainties from json/resonance_polarimetry_data.json" << std::endl;
+        std::cout << "Use a separate tool to calculate uncertainties from json/resonance_polarimetry_alt_models.json" << std::endl;
     }
     std::cout << "========================================" << std::endl;
 

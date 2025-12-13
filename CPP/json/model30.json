@@ -1354,8 +1354,8 @@
                             {
                                 "spin": "5/2",
                                 "node": [
-                                    1,
-                                    2
+                                    3,
+                                    1
                                 ],
                                 "parametrization": "S(1775)_BWminL"
                             }
@@ -1370,33 +1370,33 @@
                                 ],
                                 "node": [
                                     [
-                                        1,
-                                        2
+                                        3,
+                                        1
                                     ],
-                                    3
+                                    2
                                 ],
                                 "formfactor": "BlattWeisskopf_b_decay_l0"
                             },
                             {
                                 "type": "parity",
                                 "helicities": [
-                                    "1/2",
-                                    "0"
+                                    "0",
+                                    "1/2"
                                 ],
                                 "parity_factor": "+",
                                 "node": [
-                                    1,
-                                    2
+                                    3,
+                                    1
                                 ],
                                 "formfactor": "BlattWeisskopf_resonance_l2"
                             }
                         ],
                         "topology": [
                             [
-                                1,
-                                2
+                                3,
+                                1
                             ],
-                            3
+                            2
                         ],
                         "name": "S(1775)"
                     },
@@ -1405,8 +1405,8 @@
                             {
                                 "spin": "5/2",
                                 "node": [
-                                    1,
-                                    2
+                                    3,
+                                    1
                                 ],
                                 "parametrization": "S(1775)_BWminL"
                             }
@@ -1421,33 +1421,33 @@
                                 ],
                                 "node": [
                                     [
-                                        1,
-                                        2
+                                        3,
+                                        1
                                     ],
-                                    3
+                                    2
                                 ],
                                 "formfactor": "BlattWeisskopf_b_decay_l0"
                             },
                             {
                                 "type": "parity",
                                 "helicities": [
-                                    "1/2",
-                                    "0"
+                                    "0",
+                                    "1/2"
                                 ],
                                 "parity_factor": "+",
                                 "node": [
-                                    1,
-                                    2
+                                    3,
+                                    1
                                 ],
                                 "formfactor": "BlattWeisskopf_resonance_l2"
                             }
                         ],
                         "topology": [
                             [
-                                1,
-                                2
+                                3,
+                                1
                             ],
-                            3
+                            2
                         ],
                         "name": "S(1775)"
                     },
@@ -2486,72 +2486,72 @@
             {
                 "point": "validation_point_m23sq",
                 "distribution": "K(892)_BWminL",
-                "value": "-2.3515512561617675 + 0.43765178726220544im"
+                "value": "-2.351551256161768 + 0.43765178726220594im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1405)_Flatte1405",
-                "value": "-0.7480602651181045 + 0.22521439369758756im"
+                "value": "-0.7480602651181049 + 0.22521439369758722im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1520)_BWminL",
-                "value": "-2.697882852177437 + 2.2818374969100024im"
+                "value": "-2.697882852177433 + 2.2818374969100073im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1820)_BWminL",
-                "value": "4.131009991111745 + 3.9473064331515904im"
+                "value": "4.131009991111739 + 3.9473064331515957im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(2000)_BWminL",
-                "value": "1.139902782865757 + 0.4632913558294614im"
+                "value": "1.139902782865757 + 0.46329135582946157im"
             },
             {
                 "point": "validation_point_m12sq",
                 "distribution": "D(1600)_BWminL",
-                "value": "-0.8855461331310474 + 0.7333325979808338im"
+                "value": "-0.8855461331310469 + 0.7333325979808343im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1890)_BWminL",
-                "value": "2.058152451242355 + 0.9696526075190324im"
+                "value": "2.058152451242355 + 0.9696526075190331im"
             },
             {
                 "point": "validation_point_m12sq",
                 "distribution": "D(1232)_BWminL",
-                "value": "-0.7404027986457894 + 0.5652116339532807im"
+                "value": "-0.7404027986457893 + 0.5652116339532806im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1800)_BWminL",
-                "value": "0.31175839276928 + 2.774304691948941im"
+                "value": "0.31175839276927986 + 2.7743046919489402im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1710)_BWminL",
-                "value": "-1.2467835574121977 + 1.8893933803510172im"
+                "value": "-1.246783557412194 + 1.8893933803510163im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1600)_BWminL",
-                "value": "-0.841386951746315 + 1.0288196645470526im"
+                "value": "-0.8413869517463138 + 1.028819664547053im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1810)_BWminL",
-                "value": "0.1063178857116382 + 5.08827215988643im"
+                "value": "0.10631788571163796 + 5.088272159886426im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1830)_BWminL",
-                "value": "3.549494890696477 + 3.5503827865057147im"
+                "value": "3.549494890696472 + 3.5503827865057187im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1670)_L1670Flatte",
-                "value": "7.1545253442801355 - 3.3649086319352994im"
+                "value": "7.154525344280133 - 3.3649086319353008im"
             },
             {
                 "point": "validation_point_m23sq",
@@ -2566,27 +2566,27 @@
             {
                 "point": "validation_point_m23sq",
                 "distribution": "K2(1430)_BWminL",
-                "value": "1.0605928744066284 + 0.09300540878073474im"
+                "value": "1.0605928744066286 + 0.09300540878073477im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "L(1690)_BWminL",
-                "value": "-2.5500729790975663 + 1.919144440391428im"
+                "value": "-2.5500729790975636 + 1.9191444403914326im"
             },
             {
                 "point": "validation_point_m12sq",
                 "distribution": "D(1620)_BWminL",
-                "value": "-1.436288240368343 + 0.5475224910056918im"
+                "value": "-1.4362882403683428 + 0.547522491005692im"
             },
             {
                 "point": "validation_point_m12sq",
                 "distribution": "D(1700)_BWminL",
-                "value": "-0.7549468100014133 + 1.2491071595371865im"
+                "value": "-0.7549468100014144 + 1.2491071595371863im"
             },
             {
                 "point": "validation_point_m31sq",
                 "distribution": "S(1775)_BWminL",
-                "value": "-0.9265109135643231 + 4.216261433369119im"
+                "value": "-0.8909756405767273 + 4.224691136851371im"
             }
         ]
     },
@@ -2788,7 +2788,7 @@
         {
             "mk": 0.93827208,
             "m2": 0.49367700000000003,
-            "x": "m_23_sq",
+            "x": "m_31_sq",
             "minL": 0,
             "m1": 0.13957060999999998,
             "width": 0.468,
@@ -2808,7 +2808,7 @@
         {
             "mk": 0.93827208,
             "m2": 0.49367700000000003,
-            "x": "m_23_sq",
+            "x": "m_31_sq",
             "minL": 0,
             "m1": 0.13957060999999998,
             "width": 0.27,
@@ -2872,11 +2872,11 @@
             "type": "BreitWignerMinL"
         },
         {
-            "mk": 0.49367700000000003,
-            "m2": 0.13957060999999998,
+            "mk": 0.13957060999999998,
+            "m2": 0.93827208,
             "x": "m_31_sq",
             "minL": 2,
-            "m1": 0.93827208,
+            "m1": 0.49367700000000003,
             "width": 0.12,
             "l": 2,
             "name": "S(1775)_BWminL",
