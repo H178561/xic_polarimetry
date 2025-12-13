@@ -195,11 +195,15 @@ void div_root_ind(bool savePlots = false)
         hAlphaAbs->SetMaximum(1.0);
         hAlphaAbs->Draw("COLZ");
         std::string plotFileName = "Plots/modelplots/alphaabs_models/alphaabs_" + modelName + ".png";
+<<<<<<< Updated upstream
         if (savePlots)
         {
             cAlphaAbs->SaveAs(plotFileName.c_str());
             std::cout << "Saved: " << plotFileName << std::endl;
         }
+=======
+        cAlphaAbs->SaveAs(plotFileName.c_str());
+>>>>>>> Stashed changes
         delete cAlphaAbs;
         delete hAlphaAbs;
 
@@ -435,11 +439,15 @@ void div_root_ind(bool savePlots = false)
     gPad->SetRightMargin(0.15);
     hMaxDevIAlphaZ->Draw("COLZ");
 
+<<<<<<< Updated upstream
     if (savePlots)
     {
         c1->SaveAs("Plots/modelplots/model_uncertainties_ind.png");
         std::cout << "Saved: Plots/modelplots/model_uncertainties_ind.png" << std::endl;
     }
+=======
+    // c1->SaveAs("Plots/modelplots/model_uncertainties_ind.png");
+>>>>>>> Stashed changes
 
     // Canvas für I*alpha Abweichungen
     TCanvas *c4 = new TCanvas("c4", "I*Alpha Deviations", 2400, 800);
@@ -462,11 +470,15 @@ void div_root_ind(bool savePlots = false)
     hMaxDevIAlphaZ->SetTitle("");
     hMaxDevIAlphaZ->Draw("COLZ");
 
+<<<<<<< Updated upstream
     if (savePlots)
     {
         c4->SaveAs("Plots/modelplots/model_Ialpha_deviations_ind.png");
         std::cout << "Saved: Plots/modelplots/model_Ialpha_deviations_ind.png" << std::endl;
     }
+=======
+    // c4->SaveAs("Plots/modelplots/model_Ialpha_deviations_ind.png");
+>>>>>>> Stashed changes
 
     // Canvas für maximale Abweichungen der Alpha-Komponenten (ohne I)
     TCanvas *c7 = new TCanvas("c7", "Max Alpha Component Deviations", 2400, 800);
@@ -493,11 +505,15 @@ void div_root_ind(bool savePlots = false)
     hMaxDevAlphaZ->SetMaximum(1.6);
     hMaxDevAlphaZ->Draw("COLZ");
 
+<<<<<<< Updated upstream
     if (savePlots)
     {
         c7->SaveAs("Plots/modelplots/model_alpha_component_deviations.png");
         std::cout << "Saved: Plots/modelplots/model_alpha_component_deviations.png" << std::endl;
     }
+=======
+    // c7->SaveAs("Plots/modelplots/model_alpha_component_deviations.png");
+>>>>>>> Stashed changes
 
     // Canvas für maximale Intensitäts-Abweichung
     TCanvas *c8 = new TCanvas("c8", "Max Intensity Deviation", 800, 800);
@@ -505,40 +521,53 @@ void div_root_ind(bool savePlots = false)
     hMaxDevIntensity->SetTitle("");
     hMaxDevIntensity->SetMaximum(1.0);
     hMaxDevIntensity->Draw("COLZ");
+<<<<<<< Updated upstream
     
     if (savePlots)
     {
         c8->SaveAs("Plots/modelplots/model_intensity_deviation.png");
         std::cout << "Saved: Plots/modelplots/model_intensity_deviation.png" << std::endl;
     }
+=======
+    // c8->SaveAs("Plots/modelplots/model_intensity_deviation.png");
+>>>>>>> Stashed changes
 
     // Intensität Abweichung normiert auf Bin-Intensität
     TCanvas *c9 = new TCanvas("c9", "Max Intensity Deviation Normalized", 800, 800);
     c9->SetRightMargin(0.15);
     hMaxDevIntensityNorm->SetTitle("");
     hMaxDevIntensityNorm->Draw("COLZ");
+<<<<<<< Updated upstream
     
     if (savePlots)
     {
         c9->SaveAs("Plots/modelplots/model_intensity_deviation_normalized.png");
         std::cout << "Saved: Plots/modelplots/model_intensity_deviation_normalized.png" << std::endl;
     }
+=======
+    // c9->SaveAs("Plots/modelplots/model_intensity_deviation_normalized.png");
+>>>>>>> Stashed changes
 
     TCanvas *c6 = new TCanvas("c6", "Alpha Absolute Deviations", 800, 800);
     c6->SetRightMargin(0.15);
     hMaxDevAlphaAbs->SetTitle("");
     hMaxDevAlphaAbs->Draw("COLZ");
+<<<<<<< Updated upstream
     
     if (savePlots)
     {
         c6->SaveAs("Plots/modelplots/model_alphaAbs_deviation_ind.png");
         std::cout << "Saved: Plots/modelplots/model_alphaAbs_deviation_ind.png" << std::endl;
     }
+=======
+    c6->SaveAs("Plots/modelplots/model_alphaAbs_deviation_ind.png");
+>>>>>>> Stashed changes
 
     TCanvas *c11 = new TCanvas("c11", "model0 alpha test", 800, 800);
     c11->SetRightMargin(0.15);
     hMaxDevAlphaAbsTest->SetTitle("");
     hMaxDevAlphaAbsTest->Draw("COLZ");
+<<<<<<< Updated upstream
     
     if (savePlots)
     {
@@ -546,18 +575,25 @@ void div_root_ind(bool savePlots = false)
         std::cout << "Saved: Plots/modelplots/model_alphaAbs_test.png" << std::endl;
     }
     
+=======
+    c11->SaveAs("Plots/modelplots/model_alphaAbs_test.png");
+>>>>>>> Stashed changes
     //  Canvas für I*|alpha| Abweichung
     TCanvas *c5 = new TCanvas("c5", "I*|Alpha| Deviation", 800, 800);
     c5->SetRightMargin(0.15);
     hMaxDecIAlphaAbs->SetTitle("");
     hMaxDecIAlphaAbs->SetMaximum(1.0);
     hMaxDecIAlphaAbs->Draw("COLZ");
+<<<<<<< Updated upstream
     
     if (savePlots)
     {
         c5->SaveAs("Plots/modelplots/model_IalphaAbs_deviation_ind.png");
         std::cout << "Saved: Plots/modelplots/model_IalphaAbs_deviation_ind.png" << std::endl;
     }
+=======
+    // c5->SaveAs("Plots/modelplots/model_IalphaAbs_deviation_ind.png");
+>>>>>>> Stashed changes
 
     // Separater Plot für maximale Abweichung
     TCanvas *c3 = new TCanvas("c3", "Maximum Deviation", 800, 800);
@@ -565,11 +601,15 @@ void div_root_ind(bool savePlots = false)
     hMaxDeviation->SetTitle("Maximum Deviation |#Delta#vec{#alpha}|; m^{2}(K^{-}#pi^{+}) [GeV^{2}]; m^{2}(pK^{-}) [GeV^{2}]");
     hMaxDeviation->Draw("COLZ");
 
+<<<<<<< Updated upstream
     if (savePlots)
     {
         c3->SaveAs("Plots/modelplots/max_deviation_ind.png");
         std::cout << "Saved: Plots/modelplots/max_deviation_ind.png" << std::endl;
     }
+=======
+    // c3->SaveAs("Plots/modelplots/max_deviation_ind.png");
+>>>>>>> Stashed changes
 
     // Vektorfeld mit Unsicherheiten
     TCanvas *c2 = new TCanvas("c2", "Uncertainty Vector Field", 800, 800);
@@ -636,7 +676,10 @@ void div_root_ind(bool savePlots = false)
     delete c6;
     delete c7;
     delete c8;
+<<<<<<< Updated upstream
     delete c11;
     delete c9;
+=======
+>>>>>>> Stashed changes
     // delete outFile;
 }
