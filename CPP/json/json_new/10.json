@@ -1,0 +1,369 @@
+{
+  "amplitude_chains": [
+    "L(1405)",
+    "L(1405)",
+    "L(1520)",
+    "L(1520)",
+    "L(1600)",
+    "L(1600)",
+    "L(1670)",
+    "L(1670)",
+    "L(1690)",
+    "L(1690)",
+    "L(1710)",
+    "L(1710)",
+    "L(1810)",
+    "L(1810)",
+    "L(1820)",
+    "L(1820)",
+    "L(1830)",
+    "L(1830)",
+    "L(1890)",
+    "L(1890)",
+    "L(2000)",
+    "L(2000)",
+    "D(1232)",
+    "D(1232)",
+    "D(1600)",
+    "D(1600)",
+    "D(1620)",
+    "D(1620)",
+    "D(1700)",
+    "D(1700)",
+    "K(700)",
+    "K(700)",
+    "K(892)",
+    "K(892)",
+    "K(892)",
+    "K(892)",
+    "K2(1430)",
+    "K(1430)",
+    "K2(1430)",
+    "K(1430)",
+    "K2(1430)",
+    "K2(1430)"
+  ],
+  "num_chains": 42,
+  "model_name": "Alternative model 10 - L(1800) resonance removed",
+  "coupling_structure": {
+    "L(1670)": {
+      "coupling_value": {
+        "re": 0.30567306911878905,
+        "im": 0.1235761024005046
+      },
+      "coupling_phase": 0.38418662474633525,
+      "coupling_magnitude": 0.32970756477369456,
+      "index": 7
+    },
+    "L(1690)": {
+      "coupling_value": {
+        "re": -3.988427671264759,
+        "im": 2.271033610220233
+      },
+      "coupling_phase": 2.6239727716513372,
+      "coupling_magnitude": 4.589678523345658,
+      "index": 9
+    },
+    "L(1890)": {
+      "coupling_value": {
+        "re": -0.12245943630404034,
+        "im": 0.3256823194065493
+      },
+      "coupling_phase": 1.9304511799681308,
+      "coupling_magnitude": 0.3479443730166259,
+      "index": 19
+    },
+    "K(700)": {
+      "coupling_value": {
+        "re": -3.286507,
+        "im": 1.608453
+      },
+      "coupling_phase": 2.6864519934070956,
+      "coupling_magnitude": 3.658995670161144,
+      "index": 31
+    },
+    "L(1820)": {
+      "coupling_value": {
+        "re": 7.400305443647666,
+        "im": -3.314510479662129
+      },
+      "coupling_phase": -0.421096476336541,
+      "coupling_magnitude": 8.108668224750064,
+      "index": 15
+    },
+    "L(2000)": {
+      "coupling_value": {
+        "re": -0.7155114523877308,
+        "im": -1.844412378299522
+      },
+      "coupling_phase": -1.9408584569133152,
+      "coupling_magnitude": 1.9783360836123116,
+      "index": 21
+    },
+    "D(1600)": {
+      "coupling_value": {
+        "re": 0.030323058506364124,
+        "im": -1.885373659555948
+      },
+      "coupling_phase": -1.5547143983279976,
+      "coupling_magnitude": 1.8856174914400239,
+      "index": 25
+    },
+    "K2(1430)": {
+      "coupling_value": {
+        "re": 1.7970086288635503,
+        "im": -1.1686295256123396
+      },
+      "coupling_phase": -0.5765997034359746,
+      "coupling_magnitude": 2.143579944938602,
+      "index": 41
+    },
+    "K(1430)": {
+      "coupling_value": {
+        "re": 0.730051,
+        "im": 2.030289
+      },
+      "coupling_phase": 1.225612747967455,
+      "coupling_magnitude": 2.1575559983745496,
+      "index": 39
+    },
+    "L(1600)": {
+      "coupling_value": {
+        "re": -2.810166534346914,
+        "im": -0.21606901223458708
+      },
+      "coupling_phase": -3.064855304804375,
+      "coupling_magnitude": 2.818460886514371,
+      "index": 5
+    },
+    "L(1520)": {
+      "coupling_value": {
+        "re": -2.1575688769884604,
+        "im": 8.276670383904934
+      },
+      "coupling_phase": 1.8258019512027033,
+      "coupling_magnitude": 8.553266984185534,
+      "index": 3
+    },
+    "L(1810)": {
+      "coupling_value": {
+        "re": 0.0077206930624191565,
+        "im": -1.1418499292012436
+      },
+      "coupling_phase": -1.5640348643574846,
+      "coupling_magnitude": 1.1418760308887517,
+      "index": 13
+    },
+    "D(1232)": {
+      "coupling_value": {
+        "re": -5.9638288999643665,
+        "im": 4.873009160986179
+      },
+      "coupling_phase": 2.4565150688669135,
+      "coupling_magnitude": 7.701524097937071,
+      "index": 23
+    },
+    "D(1620)": {
+      "coupling_value": {
+        "re": 0.06019105053494248,
+        "im": 1.0207454081954028
+      },
+      "coupling_phase": 1.511896791303001,
+      "coupling_magnitude": 1.0225185332875388,
+      "index": 27
+    },
+    "L(1830)": {
+      "coupling_value": {
+        "re": -0.9939709342143725,
+        "im": -0.4104137721080005
+      },
+      "coupling_phase": -2.750012560381774,
+      "coupling_magnitude": 1.0753686262853823,
+      "index": 17
+    },
+    "L(1405)": {
+      "coupling_value": {
+        "re": -0.616872177732551,
+        "im": 0.11454139905728407
+      },
+      "coupling_phase": 2.958002572184123,
+      "coupling_magnitude": 0.6274161424114779,
+      "index": 1
+    },
+    "K(892)": {
+      "coupling_value": {
+        "re": -1.5923048946704255,
+        "im": 0.2938292363994469
+      },
+      "coupling_phase": 2.959114634676422,
+      "coupling_magnitude": 1.6191882218428086,
+      "index": 35
+    },
+    "D(1700)": {
+      "coupling_value": {
+        "re": -3.5130818517001696,
+        "im": 3.407077787064488
+      },
+      "coupling_phase": 2.3715114453204253,
+      "coupling_magnitude": 4.893865869009217,
+      "index": 29
+    },
+    "L(1710)": {
+      "coupling_value": {
+        "re": -0.975557310912395,
+        "im": 0.8179682694774767
+      },
+      "coupling_phase": 2.4438349253343072,
+      "coupling_magnitude": 1.2731002147304042,
+      "index": 11
+    }
+  },
+  "lineshapes": {
+    "L(1405)_Flatte1405": {
+      "name": "L(1405)_Flatte1405",
+      "mass2": 0.49367700000000003,
+      "mass1": 0.938272046,
+      "mass": 1.4051,
+      "width1": 0.0505,
+      "width2": 0.0505,
+      "l": 0,
+      "type": "FlatteL1405"
+    },
+    "K(1430)_BW": {
+      "name": "K(1430)_BW",
+      "mass": 1.425,
+      "width": 0.27,
+      "l": 0,
+      "type": "BreitWigner"
+    },
+    "K2(1430)_BW": {
+      "name": "K2(1430)_BW",
+      "mass": 1.4324000000000001,
+      "width": 0.109,
+      "l": 2,
+      "type": "BreitWigner"
+    },
+    "L(1600)_BW": {
+      "name": "L(1600)_BW",
+      "mass": 1.6,
+      "width": 0.2,
+      "l": 1,
+      "type": "BreitWigner"
+    },
+    "D(1700)_BW": {
+      "name": "D(1700)_BW",
+      "mass": 1.665,
+      "width": 0.25,
+      "l": 2,
+      "type": "BreitWigner"
+    },
+    "L(1890)_BW": {
+      "name": "L(1890)_BW",
+      "mass": 1.89,
+      "width": 0.12,
+      "l": 1,
+      "type": "BreitWigner"
+    },
+    "D(1620)_BW": {
+      "name": "D(1620)_BW",
+      "mass": 1.61,
+      "width": 0.13,
+      "l": 0,
+      "type": "BreitWigner"
+    },
+    "L(1670)_TFCode1670": {
+      "mass2_sq": 0.547862,
+      "name": "L(1670)_TFCode1670",
+      "mass": 1.6744,
+      "g2": 0.258,
+      "l": 0,
+      "type": "TFCode1670",
+      "g1": 0.0272,
+      "mass1_sq": 1.115683
+    },
+    "K(700)_BW": {
+      "name": "K(700)_BW",
+      "mass": 0.845,
+      "width": 0.468,
+      "l": 0,
+      "type": "BreitWigner"
+    },
+    "L(1690)_BW": {
+      "name": "L(1690)_BW",
+      "mass": 1.69,
+      "width": 0.07,
+      "l": 2,
+      "type": "BreitWigner"
+    },
+    "D(1232)_BW": {
+      "name": "D(1232)_BW",
+      "mass": 1.232,
+      "width": 0.117,
+      "l": 1,
+      "type": "BreitWigner"
+    },
+    "L(1520)_BW": {
+      "name": "L(1520)_BW",
+      "mass": 1.518467,
+      "width": 0.015195,
+      "l": 2,
+      "type": "BreitWigner"
+    },
+    "L(1710)_BW": {
+      "name": "L(1710)_BW",
+      "mass": 1.713,
+      "width": 0.18,
+      "l": 1,
+      "type": "BreitWigner"
+    },
+    "L(2000)_BW": {
+      "name": "L(2000)_BW",
+      "mass": 1.9881900000000001,
+      "width": 0.17926,
+      "l": 0,
+      "type": "BreitWigner"
+    },
+    "D(1600)_BW": {
+      "name": "D(1600)_BW",
+      "mass": 1.57,
+      "width": 0.25,
+      "l": 1,
+      "type": "BreitWigner"
+    },
+    "K(892)_BW": {
+      "name": "K(892)_BW",
+      "mass": 0.8955,
+      "width": 0.047299999999999995,
+      "l": 1,
+      "type": "BreitWigner"
+    },
+    "L(1810)_BW": {
+      "name": "L(1810)_BW",
+      "mass": 1.79,
+      "width": 0.11,
+      "l": 1,
+      "type": "BreitWigner"
+    },
+    "L(1830)_BW": {
+      "name": "L(1830)_BW",
+      "mass": 1.825,
+      "width": 0.09,
+      "l": 2,
+      "type": "BreitWigner"
+    },
+    "L(1820)_BW": {
+      "name": "L(1820)_BW",
+      "mass": 1.82,
+      "width": 0.08,
+      "l": 3,
+      "type": "BreitWigner"
+    }
+  },
+  "model_index": 10,
+  "num_couplings": 42,
+  "test_validation": {
+    "x_test": 1.4,
+    "intensity_test": 258.52351893629555,
+    "y_test": 3.2
+  }
+}

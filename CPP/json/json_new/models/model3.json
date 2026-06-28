@@ -1,0 +1,2584 @@
+{
+    "parameter_points": [
+        {
+            "name": "validation_point",
+            "parameters": [
+                {
+                    "name": "cos_theta_31",
+                    "value": -0.2309352648098208
+                },
+                {
+                    "name": "phi_31",
+                    "value": 0.0
+                },
+                {
+                    "name": "m_31",
+                    "value": 1.9101377207489973
+                },
+                {
+                    "name": "cos_theta_31_2",
+                    "value": 0.0
+                },
+                {
+                    "name": "phi_31_2",
+                    "value": 0.0
+                },
+                {
+                    "name": "m_31_2",
+                    "value": 2.46794
+                }
+            ]
+        },
+        {
+            "name": "validation_point_m12sq",
+            "parameters": [
+                {
+                    "name": "m_12_sq",
+                    "value": 3.2
+                }
+            ]
+        },
+        {
+            "name": "validation_point_m23sq",
+            "parameters": [
+                {
+                    "name": "m_23_sq",
+                    "value": 1.4
+                }
+            ]
+        },
+        {
+            "name": "validation_point_m31sq",
+            "parameters": [
+                {
+                    "name": "m_31_sq",
+                    "value": 3.2
+                }
+            ]
+        }
+    ],
+    "distributions": [
+        {
+            "name": "default_model",
+            "variables": [
+                {
+                    "node": [
+                        3,
+                        1
+                    ],
+                    "mass_phi_costheta": [
+                        "m_31",
+                        "phi_31",
+                        "cos_theta_31"
+                    ]
+                },
+                {
+                    "node": [
+                        [
+                            3,
+                            1
+                        ],
+                        2
+                    ],
+                    "mass_phi_costheta": [
+                        "m_31_2",
+                        "phi_31_2",
+                        "cos_theta_31_2"
+                    ]
+                }
+            ],
+            "parameters": [],
+            "decay_description": {
+                "reference_topology": [
+                    [
+                        3,
+                        1
+                    ],
+                    2
+                ],
+                "kinematics": {
+                    "initial_state": {
+                        "name": "X",
+                        "mass": 2.46794,
+                        "index": 0,
+                        "spin": "1/2"
+                    },
+                    "final_state": [
+                        {
+                            "name": "A",
+                            "mass": 0.938272046,
+                            "index": 1,
+                            "spin": "1/2"
+                        },
+                        {
+                            "name": "B",
+                            "mass": 0.13957018,
+                            "index": 2,
+                            "spin": "0"
+                        },
+                        {
+                            "name": "C",
+                            "mass": 0.49367700000000003,
+                            "index": 3,
+                            "spin": "0"
+                        }
+                    ]
+                },
+                "chains": [
+                    {
+                        "name": "L(1405)",
+                        "weight": "-0.606590845134099 + 0.489506690091668im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1405)_FlatteL1405",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1405)",
+                        "weight": "1.73616140116767 + 0.698256632713217im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1405)_FlatteL1405",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1520)",
+                        "weight": "-1.75264255268544 - 2.31159289828322im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1520)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1520)",
+                        "weight": "-1.11887950382108 + 7.77666630975513im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1520)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1600)",
+                        "weight": "-0.991173379205268 - 2.01616842056407im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1600)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1600)",
+                        "weight": "-2.10549162357818 + 0.0813266024811753im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1600)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1670)",
+                        "weight": "0.142673642346791 + 0.0091457191078668im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1670)_TFCode1670",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1670)",
+                        "weight": "0.290365621519663 + 0.0982447090712777im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1670)_TFCode1670",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1690)",
+                        "weight": "0.984629581694083 - 1.61609128804768im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1690)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1690)",
+                        "weight": "-3.53672463907281 + 2.14837206044923im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1690)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1710)",
+                        "weight": "-2.17750243139482 - 0.431503944066313im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1710)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1710)",
+                        "weight": "-0.255797797372799 + 0.646264695237599im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1710)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1800)",
+                        "weight": "0.216590342611345 - 0.332405948088328im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1800)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1800)",
+                        "weight": "-0.331208816307779 - 0.223254824024029im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1800)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1810)",
+                        "weight": "0.00685632486486977 - 1.3633385326943im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1810)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1810)",
+                        "weight": "0.377959936913798 - 0.115870166077607im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1810)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1820)",
+                        "weight": "-2.50799444482387 - 16.3347356827025im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l2",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l3",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1820)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "5/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1820)",
+                        "weight": "6.72264179300399 - 1.18368410669733im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l2",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l3",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1820)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "5/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1830)",
+                        "weight": "-0.838492889276151 - 0.97674274892344im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l2",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1830)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "5/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1830)",
+                        "weight": "1.20852179077414 - 0.0910366045719138im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l2",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1830)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "5/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1890)",
+                        "weight": "-0.0638808336423739 + 0.42036271107452im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1890)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(1890)",
+                        "weight": "-0.278504239244472 + 0.151762045637791im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(1890)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(2000)",
+                        "weight": "-0.327935619017666 - 1.15959501706954im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(2000)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "L(2000)",
+                        "weight": "-0.883698214506513 - 1.90361701487471im",
+                        "topology": [
+                            [
+                                3,
+                                1
+                            ],
+                            2
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 2,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "L(2000)_BW",
+                                "node": [
+                                    3,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1232)",
+                        "weight": "-2.64394391554298 - 0.182472492663377im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1232)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1232)",
+                        "weight": "-5.6595981383932 + 3.88952955653015im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1232)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1600)",
+                        "weight": "0.162973910931578 - 2.66141582701648im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1600)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1600)",
+                        "weight": "0.275760042313455 - 1.87393077840842im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1600)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1620)",
+                        "weight": "0.0177292883246903 + 0.823324023315244im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1620)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1620)",
+                        "weight": "-0.530266446279604 - 0.49520526364125im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1620)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "1/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1700)",
+                        "weight": "-3.76805945312365 + 4.85205872475854im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "-1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1700)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "D(1700)",
+                        "weight": "-3.29789785411779 + 2.95890718416126im",
+                        "topology": [
+                            [
+                                2,
+                                1
+                            ],
+                            3
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": 3,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "-",
+                                "helicities": [
+                                    "1/2",
+                                    "0"
+                                ],
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "D(1700)_BW",
+                                "node": [
+                                    2,
+                                    1
+                                ],
+                                "spin": "3/2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(700)",
+                        "weight": "-3.867376 + 2.98474im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "0",
+                                    "-1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(700)_BuggBW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "0"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(700)",
+                        "weight": "-2.211837 - 0.375408im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(700)_BuggBW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "0"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(892)",
+                        "weight": "-0.24533544815675 - 1.77964159302248im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(892)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "1"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(892)",
+                        "weight": "1.44408410240008 + 0im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "0",
+                                    "-1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(892)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "1"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(892)",
+                        "weight": "2.77257938099175 + 0.875994413272811im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "-1",
+                                    "-1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(892)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "1"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(892)",
+                        "weight": "-1.53552350776405 + 0.188425537765265im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "1",
+                                    "1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l1",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(892)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "1"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K2(1430)",
+                        "weight": "-2.94047023109639 + 0.383562512226656im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "0",
+                                    "-1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K2(1430)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K2(1430)",
+                        "weight": "-1.38997915428679 + 5.1402706316264im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "-1",
+                                    "-1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K2(1430)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(1430)",
+                        "weight": "-1.532839 + 4.079967im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(1430)_BuggBW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "0"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K2(1430)",
+                        "weight": "3.11910893831771 + 1.35849037572395im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "1",
+                                    "1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K2(1430)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K2(1430)",
+                        "weight": "1.82331052626266 - 0.724724895879632im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l1",
+                                "helicities": [
+                                    "0",
+                                    "1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l2",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K2(1430)_BW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "2"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "K(1430)",
+                        "weight": "1.243179 + 1.145115im",
+                        "topology": [
+                            [
+                                3,
+                                2
+                            ],
+                            1
+                        ],
+                        "vertices": [
+                            {
+                                "formfactor": "BlattWeisskopf_b_decay_l0",
+                                "helicities": [
+                                    "0",
+                                    "-1/2"
+                                ],
+                                "node": 1,
+                                "type": "helicity"
+                            },
+                            {
+                                "formfactor": "BlattWeisskopf_resonance_l0",
+                                "parity_factor": "+",
+                                "helicities": [
+                                    "0",
+                                    "0"
+                                ],
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "type": "parity"
+                            }
+                        ],
+                        "propagators": [
+                            {
+                                "parametrization": "K(1430)_BuggBW",
+                                "node": [
+                                    3,
+                                    2
+                                ],
+                                "spin": "0"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "type": "HadronicUnpolarizedIntensity"
+        }
+    ],
+    "misc": {
+        "amplitude_model_checksums": [
+            {
+                "point": "validation_point",
+                "distribution": "default_model",
+                "value": 1886.1758735589124
+            },
+            {
+                "point": "validation_point_m12sq",
+                "distribution": "D(1232)_BW",
+                "value": "-0.375591452119644 + 0.286719731759128im"
+            },
+            {
+                "point": "validation_point_m12sq",
+                "distribution": "D(1600)_BW",
+                "value": "-0.806965345962607 + 0.668258640252468im"
+            },
+            {
+                "point": "validation_point_m12sq",
+                "distribution": "D(1620)_BW",
+                "value": "-1.4362882643792 + 0.547522464089001im"
+            },
+            {
+                "point": "validation_point_m12sq",
+                "distribution": "D(1700)_BW",
+                "value": "-0.625452494225753 + 1.03485042948806im"
+            },
+            {
+                "point": "validation_point_m23sq",
+                "distribution": "K(1430)_BuggBW",
+                "value": "1.397193096236 + 0.513244859981917im"
+            },
+            {
+                "point": "validation_point_m23sq",
+                "distribution": "K(700)_BuggBW",
+                "value": "-0.104400163032309 + 0.367742001191401im"
+            },
+            {
+                "point": "validation_point_m23sq",
+                "distribution": "K(892)_BW",
+                "value": "-1.61604200721073 + 0.300764468391102im"
+            },
+            {
+                "point": "validation_point_m23sq",
+                "distribution": "K2(1430)_BW",
+                "value": "1.52257571399829 + 0.13351760844438im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1405)_FlatteL1405",
+                "value": "-0.748060262070874 + 0.225214398299642im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1520)_BW",
+                "value": "-0.651902671726229 + 0.551371174107661im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1600)_BW",
+                "value": "-0.626213071303045 + 0.765712160828216im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1670)_TFCode1670",
+                "value": "-2.48265101845057 + 0.315723177984398im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1690)_BW",
+                "value": "-1.85639303556451 + 1.39709179498747im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1710)_BW",
+                "value": "-1.14201243966275 + 1.7306216873259im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1800)_BW",
+                "value": "0.311758391851569 + 2.7743046879172im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1810)_BW",
+                "value": "0.106438457943713 + 5.09404263362003im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1820)_BW",
+                "value": "4.65060996226023 + 4.4438002262694im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1830)_BW",
+                "value": "3.82679372705092 + 3.82775107642216im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(1890)_BW",
+                "value": "2.19929189520879 + 1.03614733818473im"
+            },
+            {
+                "point": "validation_point_m31sq",
+                "distribution": "L(2000)_BW",
+                "value": "1.13990277712205 + 0.463291361728289im"
+            }
+        ]
+    },
+    "functions": [
+        {
+            "name": "BlattWeisskopf_b_decay_l0",
+            "radius": 5.0,
+            "l": 0,
+            "type": "BlattWeisskopf"
+        },
+        {
+            "name": "BlattWeisskopf_b_decay_l1",
+            "radius": 5.0,
+            "l": 1,
+            "type": "BlattWeisskopf"
+        },
+        {
+            "name": "BlattWeisskopf_b_decay_l2",
+            "radius": 5.0,
+            "l": 2,
+            "type": "BlattWeisskopf"
+        },
+        {
+            "name": "BlattWeisskopf_resonance_l0",
+            "radius": 1.5,
+            "l": 0,
+            "type": "BlattWeisskopf"
+        },
+        {
+            "name": "BlattWeisskopf_resonance_l1",
+            "radius": 1.5,
+            "l": 1,
+            "type": "BlattWeisskopf"
+        },
+        {
+            "name": "BlattWeisskopf_resonance_l2",
+            "radius": 1.5,
+            "l": 2,
+            "type": "BlattWeisskopf"
+        },
+        {
+            "name": "BlattWeisskopf_resonance_l3",
+            "radius": 1.5,
+            "l": 3,
+            "type": "BlattWeisskopf"
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.49367700000000003,
+            "x": "m_12_sq",
+            "minL": 1,
+            "ma": 0.13957018,
+            "width": 0.117,
+            "l": 1,
+            "name": "D(1232)_BW",
+            "mass": 1.232,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.49367700000000003,
+            "x": "m_12_sq",
+            "minL": 1,
+            "ma": 0.13957018,
+            "width": 0.25,
+            "l": 1,
+            "name": "D(1600)_BW",
+            "mass": 1.57,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.49367700000000003,
+            "x": "m_12_sq",
+            "minL": 0,
+            "ma": 0.13957018,
+            "width": 0.13,
+            "l": 0,
+            "name": "D(1620)_BW",
+            "mass": 1.61,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.49367700000000003,
+            "x": "m_12_sq",
+            "minL": 1,
+            "ma": 0.13957018,
+            "width": 0.25,
+            "l": 2,
+            "name": "D(1700)_BW",
+            "mass": 1.665,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mk": 0.938272046,
+            "m2": 0.13957018,
+            "x": "m_23_sq",
+            "minL": 0,
+            "m1": 0.49367700000000003,
+            "width": 0.27,
+            "l": 0,
+            "name": "K(1430)_BuggBW",
+            "gamma": 0.05359,
+            "mass": 1.425,
+            "m0": 2.46794,
+            "type": "BuggBreitWigner"
+        },
+        {
+            "mk": 0.938272046,
+            "m2": 0.13957018,
+            "x": "m_23_sq",
+            "minL": 0,
+            "m1": 0.49367700000000003,
+            "width": 0.498,
+            "l": 0,
+            "name": "K(700)_BuggBW",
+            "gamma": -0.61444,
+            "mass": 0.828,
+            "m0": 2.46794,
+            "type": "BuggBreitWigner"
+        },
+        {
+            "mb": 0.13957018,
+            "mk": 0.938272046,
+            "x": "m_23_sq",
+            "minL": 0,
+            "ma": 0.49367700000000003,
+            "width": 0.047299999999999995,
+            "l": 1,
+            "name": "K(892)_BW",
+            "mass": 0.8955,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.13957018,
+            "mk": 0.938272046,
+            "x": "m_23_sq",
+            "minL": 1,
+            "ma": 0.49367700000000003,
+            "width": 0.109,
+            "l": 2,
+            "name": "K2(1430)_BW",
+            "mass": 1.4324000000000001,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mk": 0.13957018,
+            "m2": 0.938272046,
+            "x": "m_31_sq",
+            "minL": 0,
+            "m1": 0.49367700000000003,
+            "width": 0.101,
+            "l": 0,
+            "name": "L(1405)_FlatteL1405",
+            "mass": 1.4051,
+            "g2": 0.0505,
+            "m0": 2.46794,
+            "type": "FlatteL1405",
+            "g1": 0.0505
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 1,
+            "ma": 0.49367700000000003,
+            "width": 0.015195,
+            "l": 2,
+            "name": "L(1520)_BW",
+            "mass": 1.518467,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 0,
+            "ma": 0.49367700000000003,
+            "width": 0.2,
+            "l": 1,
+            "name": "L(1600)_BW",
+            "mass": 1.6,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mk": 0.13957018,
+            "m2": 0.938272046,
+            "x": "m_31_sq",
+            "minL": 0,
+            "m1": 0.49367700000000003,
+            "width": 0.0272,
+            "l": 0,
+            "name": "L(1670)_TFCode1670",
+            "mass": 1.6744,
+            "m0": 2.46794,
+            "type": "TFCode1670"
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 1,
+            "ma": 0.49367700000000003,
+            "width": 0.07,
+            "l": 2,
+            "name": "L(1690)_BW",
+            "mass": 1.69,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 0,
+            "ma": 0.49367700000000003,
+            "width": 0.18,
+            "l": 1,
+            "name": "L(1710)_BW",
+            "mass": 1.713,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 0,
+            "ma": 0.49367700000000003,
+            "width": 0.2,
+            "l": 0,
+            "name": "L(1800)_BW",
+            "mass": 1.8,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 0,
+            "ma": 0.49367700000000003,
+            "width": 0.11,
+            "l": 1,
+            "name": "L(1810)_BW",
+            "mass": 1.79,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 2,
+            "ma": 0.49367700000000003,
+            "width": 0.08,
+            "l": 3,
+            "name": "L(1820)_BW",
+            "mass": 1.82,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 2,
+            "ma": 0.49367700000000003,
+            "width": 0.09,
+            "l": 2,
+            "name": "L(1830)_BW",
+            "mass": 1.825,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 1,
+            "ma": 0.49367700000000003,
+            "width": 0.12,
+            "l": 1,
+            "name": "L(1890)_BW",
+            "mass": 1.89,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        },
+        {
+            "mb": 0.938272046,
+            "mk": 0.13957018,
+            "x": "m_31_sq",
+            "minL": 0,
+            "ma": 0.49367700000000003,
+            "width": 0.17926,
+            "l": 0,
+            "name": "L(2000)_BW",
+            "mass": 1.9881900000000001,
+            "m0": 2.46794,
+            "type": "BreitWigner",
+            "d": 1.5
+        }
+    ],
+    "domains": [
+        {
+            "name": "default",
+            "axes": [
+                {
+                    "name": "cos_theta_31",
+                    "max": 1.0,
+                    "min": -1.0
+                },
+                {
+                    "name": "phi_31",
+                    "max": 3.14,
+                    "min": -3.14
+                },
+                {
+                    "name": "m_31",
+                    "max": 2.32836982,
+                    "min": 1.4319490460000002
+                },
+                {
+                    "name": "cos_theta_31_2",
+                    "max": 1.0,
+                    "min": -1.0
+                },
+                {
+                    "name": "phi_31_2",
+                    "max": 3.14,
+                    "min": -3.14
+                },
+                {
+                    "name": "m_31_2",
+                    "max": 2.46794,
+                    "min": 1.571519226
+                }
+            ],
+            "type": "product_domain"
+        }
+    ]
+}

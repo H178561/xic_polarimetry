@@ -977,7 +977,7 @@ AlphaAverages compute_alpha_averages_xic_method(
     double sum_alpha_z_times_intensity = 0.0;
     double sum_alpha_norm_sq_times_intensity = 0.0;
     double sum_intensity = 0.0;
-    
+
     // For computing uncertainties
     double sum_alpha_x_sq_times_intensity = 0.0;
     double sum_alpha_y_sq_times_intensity = 0.0;
@@ -1175,8 +1175,8 @@ int main(int argc, char const *argv[])
     std::cout << "========================================" << std::endl;
 
     // std::string jsonFilePath = "../data/lc2pkpi_minL copy.json";
-    std::string jsonFilePath = "../data/lc2pkpi_minL.json";
-    // std::string jsonFilePath = "json/lc2ppik-lhcb-2683025(1).json";
+    // std::string jsonFilePath = "../data/lc2pkpi_minL.json";
+    std::string jsonFilePath = "json/lc2ppik-lhcb-2683025(1).json";
 
     // JSON-Datei laden
     std::ifstream file(jsonFilePath);

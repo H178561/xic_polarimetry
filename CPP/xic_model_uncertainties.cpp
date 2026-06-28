@@ -10,6 +10,9 @@
 
 using json = nlohmann::json;
 
+bool showstat = false;
+
+
 struct ComponentData
 {
     std::string name;
@@ -29,7 +32,7 @@ struct ModelData
 int main(int argc, char const *argv[])
 {
     // Load results from JSON file
-    std::string input_filename = "json/component_intensities_results_test.json";
+    std::string input_filename = "json/component_intensities_results_newmodels_no29.json";
     std::ifstream input_file(input_filename);
 
     if (!input_file)
@@ -352,7 +355,7 @@ int main(int argc, char const *argv[])
     }
 
     // Save uncertainty results
-    std::string output_filename = "json/model_uncertainties.json";
+    std::string output_filename = "json/model_uncertainties_new_no29.json";
     std::ofstream output_file(output_filename);
     if (!output_file)
     {
@@ -477,7 +480,7 @@ int main(int argc, char const *argv[])
     };
 
     // Generate LaTeX table with deviations
-    std::string latex_filename = "json/model_uncertainties.tex";
+    std::string latex_filename = "json/model_uncertainties_new_no29.tex";
     std::ofstream latex_file(latex_filename);
     if (!latex_file)
     {
@@ -823,7 +826,7 @@ int main(int argc, char const *argv[])
     }
 
     // Generate model descriptions table
-    std::string descriptions_filename = "json/model_descriptions.tex";
+    std::string descriptions_filename = "json/model_descriptions_new_no29.tex";
     std::ofstream descriptions_file(descriptions_filename);
     if (!descriptions_file)
     {
@@ -865,7 +868,7 @@ int main(int argc, char const *argv[])
     }
 
     // Generate summary table with fit fractions and uncertainties
-    std::string summary_filename = "json/fit_fractions_table_new.tex";
+    std::string summary_filename = "json/fit_fractions_table_new_no29.tex";
     std::ofstream summary_file(summary_filename);
     if (!summary_file)
     {
@@ -943,7 +946,8 @@ int main(int argc, char const *argv[])
 
             // Write row: Resonance name & value ± stat_{syst_min}^{syst_max} & LHCb values
             summary_file << "    " << format_resonance_name(comp.name) << " & ";
-            summary_file << ff_default << " $\\pm$ $" << ff_stat;
+            summary_file << ff_default << " $\\pm$ $";
+            if(showstat) summary_file << ff_stat;
             summary_file << "_{" << ff_syst_min << "}^{" << ff_syst_max << "}$ & ";
 
             // Add LHCb values if available

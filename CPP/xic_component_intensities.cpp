@@ -20,6 +20,25 @@ inline double lambda(double x, double y, double z)
     return x * x + y * y + z * z - 2 * x * y - 2 * x * z - 2 * y * z;
 }
 
+inline double tensor_norm_sum(const Tensor4Dcomp &amp)
+{
+    double sum = 0.0;
+    for (size_t i = 0; i < amp.size(); ++i)
+    {
+        for (size_t j = 0; j < amp[i].size(); ++j)
+        {
+            for (size_t k = 0; k < amp[i][j].size(); ++k)
+            {
+                for (size_t z = 0; z < amp[i][j][k].size(); ++z)
+                {
+                    sum += std::norm(amp[i][j][k][z]);
+                }
+            }
+        }
+    }
+    return sum;
+}
+
 // Structure to store component intensity results
 struct ComponentIntensityResult
 {
@@ -41,22 +60,28 @@ struct ModelResults
 int main(int argc, char const *argv[])
 {
     std::vector<std::string> models = {
-        "model0",
+      "model0",
         "model1", "model2", "model3", "model4", "model5", "model6", "model7", "model8", "model9",
         "model10", "model11", "model12", "model13", "model14", "model15", "model16", "model17", "model18", "model19",
         "model20", "model21", "model22", "model23",
-        "model24", "model25", "model26", "model27", "model28", "model29",
+        "model24", "model25", "model26", "model27", "model28", //"model29",
         "model30", "model31"};
 
     std::vector<ModelResults> all_model_results;
 
+    std::vector<std::string> modelnew = {"00", "01","02","03","04","05","06","07",
+    "08","09","10","11","12","13","14","15",
+    "16","17","18","19","20","21","22","23",
+    "24","25","26","27","28","29","30","31"
+};
+    
     for (const auto &modelname : models)
     {
         std::cout << "\n========================================" << std::endl;
         std::cout << "Processing model: " << modelname << std::endl;
         std::cout << "========================================" << std::endl;
 
-        std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/CPP/json/" + modelname + ".json";
+        std::string jsonFilePath = "/home/hvdsmagt/Julia/polarimetry/CPP/json/json_new/models/" + modelname + ".json";
 
         // JSON-Datei laden
         std::ifstream file(jsonFilePath);
@@ -83,6 +108,7 @@ int main(int argc, char const *argv[])
         EvtThreeBodyDecays decayer;
         auto model = decayer.createDecayModel(decayData, false);
 
+
         std::cout << "Decay model created successfully." << std::endl;
 
         // Extract decay description
@@ -96,28 +122,28 @@ int main(int argc, char const *argv[])
             }
         }
 
-        // testing point σ1 = 1.4, σ2 = 3.2, σ3 = 2.6342792752122977)
+        // testing point sigma1 = 1.4, sigma2 = 3.2, sigma3 = 2.6342792752122977
         MandelstamTuple test_point = {1.4, 3.2, 2.6342792752122977};
+        MandelstamTuple test_point_swapped = {3.2, 1.4, 2.6342792752122977};
+        MandelstamTuple test_point_alt = {2.6342792752122977, 1.4, 3.2};
+
+        const std::array<MandelstamTuple, 3> probe_points = {test_point, test_point_swapped, test_point_alt};
+        std::cout << "\nMandelstam ordering diagnostics:" << std::endl;
+        for (size_t p = 0; p < probe_points.size(); ++p)
+        {
+            const auto &pt = probe_points[p];
+            double test_intensity = model->intensity(pt, 1);
+            Tensor4Dcomp test_amplitudes = model->amplitude4d(pt, 1);
+            double amp_norm = tensor_norm_sum(test_amplitudes);
+
+            std::cout << "  Probe " << p
+                      << " at (" << pt[0] << ", " << pt[1] << ", " << pt[2] << ")"
+                      << " -> intensity=" << test_intensity
+                      << ", tensor_norm_sum=" << amp_norm << std::endl;
+        }
+
         double test_intensity = model->intensity(test_point, 1);
         Tensor4Dcomp test_amplitudes = model->amplitude4d(test_point, 1);
-        std::cout << "Test point intensity at (1.4, 3.2, 2.6342792752122977): " << test_intensity << std::endl;
-        std::cout << "Test point amplitudes: ";
-
-        std::cout << "Amplitude tensor:" << std::endl;
-        for (int i = 0; i < test_amplitudes.size(); ++i)
-        {
-            for (int j = 0; j < test_amplitudes[0].size(); ++j)
-            {
-                for (int k = 0; k < test_amplitudes[0][0].size(); ++k)
-                {
-                    for (int z = 0; z < test_amplitudes[0][0][0].size(); ++z)
-                    {
-                        std::cout << i << j << k << z << test_amplitudes[i][j][k][z] << "\t";
-                    }
-                }
-                std::cout << "\n";
-            }
-        }
         // Component intensities at test point - group by unique names
         const auto &resonance_names_test = model->names();
         auto component_intensities_test = model->component_intensities(test_point, 1);
@@ -204,6 +230,7 @@ int main(int argc, char const *argv[])
                 double s12 = mParent * mParent + mDaug1 * mDaug1 + mDaug2 * mDaug2 + mDaug3 * mDaug3 - s13 - s23;
 
                 MandelstamTuple mandelstam_calc = {s23, s13, s12};
+                //mandelstam_calc = {s12, s13, s23}; // For testing symmetry
 
                 // Check if point is physical using Kibble function (like Julia)
                 // Kibble(σs, ms²) = λ(σ1, σ2, σ3) where σ3 = m0² + m1² + m2² + m3² - σ1 - σ2
@@ -230,6 +257,7 @@ int main(int argc, char const *argv[])
 
                 // Calculate intensities
                 double total_intensity = model->intensity(mandelstam_calc, 1);
+                // if(total_intensity>0) std::cout << "Point (" << s13 << ", " << s23 << "): Total intensity = " << total_intensity << std::endl;
 
                 // Skip if intensity is invalid
                 if (std::isnan(total_intensity) || total_intensity <= 0)
@@ -365,7 +393,7 @@ int main(int argc, char const *argv[])
     }
 
     // Write to file
-    std::string output_filename = "json/component_intensities_results_test.json";
+    std::string output_filename = "json/component_intensities_results_newmodels_test.json";
     std::ofstream output_file(output_filename);
     if (!output_file)
     {

@@ -445,14 +445,169 @@ void alpha_sum()
                 max_neg_phi = diff_phi;
         }
 
-        // Annahme: Statistische Unsicherheit aus lc_alpha_sum.cpp (hier Platzhalter verwenden)
-        // Diese Werte sollten aus der JSON-Datei oder direkt aus lc_alpha_sum ausgelesen werden
-        double stat_unc_ax = 0.0143;   // Platzhalter: 14.3 × 10^-3
-        double stat_unc_ay = 0.0155;   // Platzhalter: 15.5 × 10^-3
-        double stat_unc_az = 0.0157;   // Platzhalter: 15.7 × 10^-3
-        double stat_unc_norm = 0.0043; // Platzhalter: 4.3 × 10^-3
-        double stat_unc_theta = 0.010; // Platzhalter: zu berechnen aus Unsicherheiten
-        double stat_unc_phi = 0.010;   // Platzhalter: zu berechnen aus Unsicherheiten
+        // Berechne statistische Unsicherheiten aus Bootstrap-Samples (Root_stat/)
+        std::cout << "\nCalculating statistical uncertainties from bootstrap samples..." << std::endl;
+        
+        std::vector<double> bootstrap_alpha_x;
+        std::vector<double> bootstrap_alpha_y;
+        std::vector<double> bootstrap_alpha_z;
+        std::vector<double> bootstrap_alpha_norm;
+        std::vector<double> bootstrap_theta;
+        std::vector<double> bootstrap_phi;
+        
+        int n_bootstrap_samples = 100;
+        int n_loaded_samples = 0;
+        
+        for (int sample_id = 1; sample_id <= n_bootstrap_samples; ++sample_id)
+        {
+            std::string sampleFileName = "Root_stat/model_sample_" + std::to_string(sample_id) + "_polarimetry_histograms.root";
+            TFile *sampleFile = TFile::Open(sampleFileName.c_str());
+            
+            if (!sampleFile || sampleFile->IsZombie())
+            {
+                continue;
+            }
+            
+            TH2D *hAlphaX = (TH2D *)sampleFile->Get("hAlphaX");
+            TH2D *hAlphaY = (TH2D *)sampleFile->Get("hAlphaY");
+            TH2D *hAlphaZ = (TH2D *)sampleFile->Get("hAlphaZ");
+            TH2D *hIntensity = (TH2D *)sampleFile->Get("dalitz2");
+            
+            if (!hAlphaX || !hAlphaY || !hAlphaZ || !hIntensity)
+            {
+                sampleFile->Close();
+                continue;
+            }
+            
+            // Berechne gewichtete Mittelwerte für dieses Bootstrap-Sample
+            double weighted_ax = 0.0;
+            double weighted_ay = 0.0;
+            double weighted_az = 0.0;
+            double weighted_alpha_sq = 0.0;
+            double total_weight = 0.0;
+            
+            for (int i = 1; i <= nx; ++i)
+            {
+                for (int j = 1; j <= ny; ++j)
+                {
+                    double ax = hAlphaX->GetBinContent(i, j);
+                    double ay = hAlphaY->GetBinContent(i, j);
+                    double az = hAlphaZ->GetBinContent(i, j);
+                    double intensity = hIntensity->GetBinContent(i, j);
+                    
+                    double alpha_norm_sq = ax * ax + ay * ay + az * az;
+                    
+                    if (!std::isnan(ax) && !std::isnan(ay) && !std::isnan(az) && !std::isnan(intensity) && intensity > 0)
+                    {
+                        weighted_ax += ax * intensity;
+                        weighted_ay += ay * intensity;
+                        weighted_az += az * intensity;
+                        weighted_alpha_sq += alpha_norm_sq * intensity;
+                        total_weight += intensity;
+                    }
+                }
+            }
+            
+            if (total_weight > 0)
+            {
+                double avg_ax = weighted_ax / total_weight;
+                double avg_ay = weighted_ay / total_weight;
+                double avg_az = weighted_az / total_weight;
+                double avg_norm = std::sqrt(weighted_alpha_sq / total_weight);
+                
+                bootstrap_alpha_x.push_back(avg_ax);
+                bootstrap_alpha_y.push_back(avg_ay);
+                bootstrap_alpha_z.push_back(avg_az);
+                bootstrap_alpha_norm.push_back(avg_norm);
+                
+                // Berechne Polarkoordinaten
+                double magnitude = std::sqrt(avg_ax * avg_ax + avg_ay * avg_ay + avg_az * avg_az);
+                double theta = std::acos(avg_az / magnitude);
+                double phi = M_PI - std::atan2(avg_ay, -avg_ax);
+                
+                bootstrap_theta.push_back(theta);
+                bootstrap_phi.push_back(phi);
+                
+                n_loaded_samples++;
+            }
+            
+            sampleFile->Close();
+        }
+        
+        std::cout << "Loaded " << n_loaded_samples << " bootstrap samples." << std::endl;
+        
+        // Berechne Standardabweichungen über Bootstrap-Samples
+        double stat_unc_ax = 0.0;
+        double stat_unc_ay = 0.0;
+        double stat_unc_az = 0.0;
+        double stat_unc_norm = 0.0;
+        double stat_unc_theta = 0.0;
+        double stat_unc_phi = 0.0;
+        
+        if (n_loaded_samples > 1)
+        {
+            // Berechne Mittelwerte
+            double mean_ax = 0.0, mean_ay = 0.0, mean_az = 0.0, mean_norm = 0.0;
+            double mean_theta = 0.0, mean_phi = 0.0;
+            
+            for (int i = 0; i < n_loaded_samples; ++i)
+            {
+                mean_ax += bootstrap_alpha_x[i];
+                mean_ay += bootstrap_alpha_y[i];
+                mean_az += bootstrap_alpha_z[i];
+                mean_norm += bootstrap_alpha_norm[i];
+                mean_theta += bootstrap_theta[i];
+                mean_phi += bootstrap_phi[i];
+            }
+            
+            mean_ax /= n_loaded_samples;
+            mean_ay /= n_loaded_samples;
+            mean_az /= n_loaded_samples;
+            mean_norm /= n_loaded_samples;
+            mean_theta /= n_loaded_samples;
+            mean_phi /= n_loaded_samples;
+            
+            // Berechne Varianzen
+            double var_ax = 0.0, var_ay = 0.0, var_az = 0.0, var_norm = 0.0;
+            double var_theta = 0.0, var_phi = 0.0;
+            
+            for (int i = 0; i < n_loaded_samples; ++i)
+            {
+                var_ax += (bootstrap_alpha_x[i] - mean_ax) * (bootstrap_alpha_x[i] - mean_ax);
+                var_ay += (bootstrap_alpha_y[i] - mean_ay) * (bootstrap_alpha_y[i] - mean_ay);
+                var_az += (bootstrap_alpha_z[i] - mean_az) * (bootstrap_alpha_z[i] - mean_az);
+                var_norm += (bootstrap_alpha_norm[i] - mean_norm) * (bootstrap_alpha_norm[i] - mean_norm);
+                var_theta += (bootstrap_theta[i] - mean_theta) * (bootstrap_theta[i] - mean_theta);
+                var_phi += (bootstrap_phi[i] - mean_phi) * (bootstrap_phi[i] - mean_phi);
+            }
+            
+            // Standardabweichung = sqrt(Varianz / (n-1))
+            stat_unc_ax = std::sqrt(var_ax / (n_loaded_samples - 1));
+            stat_unc_ay = std::sqrt(var_ay / (n_loaded_samples - 1));
+            stat_unc_az = std::sqrt(var_az / (n_loaded_samples - 1));
+            stat_unc_norm = std::sqrt(var_norm / (n_loaded_samples - 1));
+            stat_unc_theta = std::sqrt(var_theta / (n_loaded_samples - 1));
+            stat_unc_phi = std::sqrt(var_phi / (n_loaded_samples - 1));
+            
+            std::cout << "\n========== Statistical Uncertainties (Bootstrap) ==========" << std::endl;
+            std::cout << "Statistical uncertainty α_x: " << (stat_unc_ax * 1e3) << " × 10^-3" << std::endl;
+            std::cout << "Statistical uncertainty α_y: " << (stat_unc_ay * 1e3) << " × 10^-3" << std::endl;
+            std::cout << "Statistical uncertainty α_z: " << (stat_unc_az * 1e3) << " × 10^-3" << std::endl;
+            std::cout << "Statistical uncertainty |α|: " << (stat_unc_norm * 1e3) << " × 10^-3" << std::endl;
+            std::cout << "Statistical uncertainty θ: " << stat_unc_theta << " rad = " << (stat_unc_theta * 180.0 / M_PI) << "°" << std::endl;
+            std::cout << "Statistical uncertainty φ: " << stat_unc_phi << " rad = " << (stat_unc_phi * 180.0 / M_PI) << "°" << std::endl;
+            std::cout << "============================================================" << std::endl;
+        }
+        else
+        {
+            std::cerr << "Warning: Not enough bootstrap samples loaded. Using placeholder values." << std::endl;
+            stat_unc_ax = 0.0143;
+            stat_unc_ay = 0.0155;
+            stat_unc_az = 0.0157;
+            stat_unc_norm = 0.0043;
+            stat_unc_theta = 0.010;
+            stat_unc_phi = 0.010;
+        }
 
         std::cout << "\n=========================================" << std::endl;
         std::cout << "Systematic Uncertainties (max deviations):" << std::endl;

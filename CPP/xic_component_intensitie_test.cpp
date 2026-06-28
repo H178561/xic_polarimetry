@@ -42,14 +42,14 @@ int main(int argc, char const *argv[])
 {
 
     std::vector<std::string> models = {
-        //"model0",
+        "model0",
         //"model1",
         //"model2", "model3", "model4", "model5",
         //"model6", "model7", "model8",
         //"model9",
         //"model10",
         //"model11",
-        "model12",
+        //"model12",
         //"model13", "model14", "model15", "model16", "model17", "model18", "model19",
         //"model20", //, "model21",
         //"model22",
@@ -96,7 +96,7 @@ int main(int argc, char const *argv[])
         }
 
         EvtThreeBodyDecays decayer;
-        auto model = decayer.createDecayModel(decayData, false);
+        auto model = decayer.createDecayModel(decayData, true);
 
         std::cout << "Decay model created successfully." << std::endl;
 
@@ -239,10 +239,10 @@ int main(int argc, char const *argv[])
                                (s13 > s13_min) && (s13 < s13_max);
 
                 // Skip if not in physical phase space (Kibble < 0 AND inrange means physical)
-                if (!(kibble < 0.0 && inrange))
+                /*if (!(kibble < 0.0 && inrange))
                 {
                     continue;
-                }
+                }*/
 
                 // Calculate intensities
                 double total_intensity = model->intensity(mandelstam_calc, 1);
